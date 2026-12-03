@@ -1,0 +1,1 @@
+export const themeScript = `(function(){try{var t=localStorage.getItem('cp-time.theme');document.documentElement.dataset.theme=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch(e){}})();`;

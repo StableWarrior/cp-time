@@ -1,0 +1,7 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york", "rsc": true, "tsx": true,
+  "tailwind": { "config": "", "css": "src/styles.css", "baseColor": "neutral", "cssVariables": true },
+  "iconLibrary": "lucide",
+  "aliases": { "components": "@cp-time/ui", "utils": "@cp-time/ui/lib/cn", "ui": "@cp-time/ui", "lib": "@cp-time/ui/lib", "hooks": "@cp-time/ui/hooks" }
+}

@@ -1,0 +1,93 @@
+:root {
+  color-scheme: light;
+  --background: #f7f8fa;
+  --surface: #fff;
+  --surface-secondary: #f1f3f6;
+  --surface-hover: #f5f6f8;
+  --foreground: #171923;
+  --foreground-secondary: #525866;
+  --foreground-muted: #667085;
+  --border: #e3e6eb;
+  --border-strong: #d1d5de;
+  --control-border: #858d9c;
+  --primary: #5146d8;
+  --primary-hover: #4439c5;
+  --primary-soft: #eeecff;
+  --primary-foreground: #fff;
+  --success: #15803d;
+  --success-soft: #eaf7ef;
+  --warning: #a64b06;
+  --warning-soft: #fff4e5;
+  --danger: #b91c1c;
+  --danger-soft: #fdecec;
+  --info: #2563eb;
+  --info-soft: #eaf1ff;
+  --overlay: #11131866;
+  --focus-ring: var(--primary);
+  --shadow-overlay: 0 8px 32px #11131814;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --text-caption: 0.75rem;
+  --text-small: 0.8125rem;
+  --text-body: 0.875rem;
+  --text-section: 1.125rem;
+  --text-title: 1.75rem;
+  --text-metric: 2rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-sheet: 20px;
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 64px;
+  --header-height: 60px;
+  --button-height: 36px;
+  --field-height: 40px;
+  --row-height: 44px;
+  --touch-height: 48px;
+  --drawer-width: 480px;
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #111318;
+  --surface: #191c23;
+  --surface-secondary: #21252e;
+  --surface-hover: #282d37;
+  --foreground: #f0f1f4;
+  --foreground-secondary: #b6bac5;
+  --foreground-muted: #9299a8;
+  --border: #303540;
+  --border-strong: #444b59;
+  --control-border: #697487;
+  --primary: #9187fa;
+  --primary-hover: #a49bff;
+  --primary-soft: #2a254b;
+  --primary-foreground: #111318;
+  --success: #6dda95;
+  --success-soft: #163422;
+  --warning: #f6c76c;
+  --warning-soft: #3d301b;
+  --danger: #fca5a5;
+  --danger-soft: #422328;
+  --info: #9dc1ff;
+  --info-soft: #1c2f4a;
+  --overlay: #00000099;
+  --shadow-overlay: 0 8px 32px #00000033;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-normal: 0ms;
+  }
+}

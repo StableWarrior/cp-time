@@ -1,0 +1,16 @@
+{
+  "name": "@cp-time/shared",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./session": "./src/session.tsx",
+    "./dates": "./src/dates.ts",
+    "./format": "./src/format.ts"
+  },
+  "dependencies": {
+    "@cp-time/api-client": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
+    "react": "^19.3.1"
+  }
+}

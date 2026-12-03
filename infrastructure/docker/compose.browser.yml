@@ -1,0 +1,4 @@
+# Only for the disposable browser API process, never the normal web service.
+services:
+  migrate:
+    networks: [internal, edge]

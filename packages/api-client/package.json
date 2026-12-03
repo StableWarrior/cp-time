@@ -1,0 +1,1 @@
+{"name":"@cp-time/api-client","version":"0.1.0","private":true,"exports":{".":"./src/index.ts","./schema":"./src/schema.d.ts"},"dependencies":{"openapi-fetch":"^0.17.0"}}

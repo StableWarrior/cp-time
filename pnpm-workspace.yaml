@@ -1,0 +1,7 @@
+packages:
+  - apps/admin
+  - apps/employee
+  - packages/*
+minimumReleaseAge: 1440
+storeDir: ../.cp-time-pnpm-store
+

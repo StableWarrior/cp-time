@@ -1,0 +1,32 @@
+[project]
+name = "cp-time-backend"
+version = "0.1.0"
+description = "CP Time modular monolith"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "django>=5.2,<5.3",
+  "djangorestframework>=3.16,<4",
+  "django-filter>=25.1,<27",
+  "drf-spectacular>=0.28,<0.31",
+  "psycopg[binary]>=3.2,<4",
+  "gunicorn>=23,<28",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3,<10", "pytest-django>=4.10,<5", "ruff>=0.11,<0.18", "openpyxl>=3.1,<4"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.development"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ"]

@@ -1,0 +1,115 @@
+name: cp-time
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: infrastructure/docker/backend.Dockerfile
+    target: development
+  environment: &backend-environment
+    DJANGO_SETTINGS_MODULE: config.settings.development
+    AUTH_TRUST_PROXY_IP: 'true'
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Run init_env.py}
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+    DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8080}
+    POSTGRES_DB: ${POSTGRES_DB:-cp_time}
+    POSTGRES_USER: ${POSTGRES_RUNTIME_USER:-cp_time_app}
+    POSTGRES_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Run init_env.py}
+    POSTGRES_HOST: db
+  networks: [internal]
+  security_opt: [no-new-privileges:true]
+  init: true
+
+services:
+  db:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cp_time}
+      POSTGRES_USER: ${POSTGRES_USER:-cp_time}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run init_env.py}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [internal]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  migrate:
+    <<: *backend
+    environment:
+      <<: *backend-environment
+      POSTGRES_USER: ${POSTGRES_USER:-cp_time}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run init_env.py}
+      POSTGRES_RUNTIME_USER: ${POSTGRES_RUNTIME_USER:-cp_time_app}
+      POSTGRES_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Run init_env.py}
+    command: [python, manage.py, migrate_and_provision]
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+  backend:
+    <<: *backend
+    depends_on:
+      db: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://localhost:8000/api/v1/health/ready/", timeout=4)']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+  admin:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/admin.Dockerfile
+    networks: [internal]
+    security_opt: [no-new-privileges:true]
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: [CMD, node, -e, 'fetch("http://127.0.0.1:3000/management/login").then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+  employee:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/employee.Dockerfile
+    networks: [internal]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+  nginx:
+    image: nginx:1.30.8-alpine
+    ports: ['127.0.0.1:${HTTP_PORT:-8080}:80']
+    volumes:
+      - ./infrastructure/nginx/development.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [internal, edge]
+    depends_on:
+      backend: {condition: service_healthy}
+      admin: {condition: service_healthy}
+      employee: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1/api/v1/health/ready/']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+networks:
+  internal:
+    internal: true
+  edge:
