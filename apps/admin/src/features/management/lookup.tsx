@@ -8,7 +8,14 @@ import { useUser } from '../../components/providers';
 import { QueryError } from '../../components/api-error';
 import { useDebounce } from '../../lib/queries';
 export type LookupKind =
-  'users' | 'departments' | 'positions' | 'schedules' | 'people' | 'rules' | 'approvers';
+  | 'users'
+  | 'departments'
+  | 'positions'
+  | 'schedules'
+  | 'people'
+  | 'rules'
+  | 'approvers'
+  | 'catalogs-departments';
 export type Option = { id: number; name: string };
 export function Lookup({
   kind,
@@ -99,6 +106,14 @@ export function Lookup({
               id: r.id,
               name: `${r.version} · ${r.status === 'APPROVED' ? 'Утверждена' : 'Предварительная'}`,
             })),
+        };
+      }
+      if (kind === 'catalogs-departments') {
+        const { data } = await api.GET('/api/v1/departments/', { signal, params });
+        if (!data) throw new Error('Пустой ответ сервера');
+        return {
+          ...data,
+          results: data.results.map((r) => ({ id: r.id, name: `${r.name} · ${r.code}` })),
         };
       }
       const paths = {

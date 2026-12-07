@@ -51,6 +51,7 @@ const allLinks = [
     Icon: ClipboardCheck,
     group: 'Рабочее пространство',
   },
+  { href: '/catalogs', label: 'Справочники', Icon: Table2, group: 'Управление' },
   { href: '/employees', label: 'Сотрудники', Icon: Users, group: 'Управление' },
   { href: '/users', label: 'Пользователи и доступ', Icon: ShieldCheck, group: 'Управление' },
   { href: '/calculation-rules', label: 'Расчётные правила', Icon: Calculator, group: 'Управление' },
