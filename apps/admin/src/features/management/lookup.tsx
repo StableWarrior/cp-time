@@ -9,13 +9,18 @@ import { QueryError } from '../../components/api-error';
 import { useDebounce } from '../../lib/queries';
 export type LookupKind =
   | 'users'
+  | 'employees'
   | 'departments'
   | 'positions'
   | 'schedules'
   | 'people'
   | 'rules'
   | 'approvers'
-  | 'catalogs-departments';
+  | 'catalogs-departments'
+  | 'work-types'
+  | 'rate-types'
+  | 'services'
+  | 'concessionaires';
 export type Option = { id: number; name: string };
 export function Lookup({
   kind,
@@ -120,12 +125,32 @@ export function Lookup({
         departments: '/api/v1/departments/',
         positions: '/api/v1/positions/',
         schedules: '/api/v1/work-schedules/',
+        employees: '/api/v1/employees/',
+        'work-types': '/api/v1/directories/work-types/',
+        'rate-types': '/api/v1/directories/rate-types/',
+        services: '/api/v1/directories/services/',
+        concessionaires: '/api/v1/directories/concessionaires/',
       } as const;
-      const { data } = await api.GET(paths[kind], { signal, params });
+      const knownPaths = new Set(Object.keys(paths));
+      if (!knownPaths.has(kind)) {
+        throw new Error(`Unknown lookup kind: ${kind}`);
+      }
+      const path = paths[kind];
+      const { data } = await api.GET(path as any, { signal, params });
       if (!data) throw new Error('Пустой ответ сервера');
+      const anyData = data as any;
+      if (kind === 'employees') {
+        return {
+          ...anyData,
+          results: (anyData.results ?? []).map((r: any) => ({
+            id: r.id,
+            name: `${r.full_name} · № ${r.personnel_number}`,
+          })),
+        };
+      }
       return {
-        ...data,
-        results: data.results.map((r) => ({ id: r.id, name: `${r.name} · ${r.code}` })),
+        ...anyData,
+        results: (anyData.results ?? []).map((r: any) => ({ id: r.id, name: `${r.name} · ${r.code}` })),
       };
     },
   });
@@ -193,7 +218,7 @@ export function Lookup({
           ) : (
             <>
               <div className="management-options">
-                {query.data.results.map((option) => (
+                {query.data.results.map((option: Option) => (
                   <Button
                     key={option.id}
                     variant="ghost"
