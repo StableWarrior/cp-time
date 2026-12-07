@@ -1,7 +1,9 @@
+import { customAlphabet } from 'nanoid';
 import createClient from 'openapi-fetch';
 import type { paths, components } from './schema';
 export type { paths, components } from './schema';
 export type User = components['schemas']['User'];
+const nanoid = customAlphabet('1234567890abcdef', 32);
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -34,8 +36,12 @@ async function csrf(): Promise<string> {
 export const api = createClient<paths>({ credentials: 'same-origin', cache: 'no-store' });
 api.use({
   async onRequest({ request }) {
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method))
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
       request.headers.set('X-CSRFToken', await csrf());
+      if (!request.headers.has('Idempotency-Key')) {
+        request.headers.set('Idempotency-Key', nanoid());
+      }
+    }
     return request;
   },
   async onResponse({ response, request }) {

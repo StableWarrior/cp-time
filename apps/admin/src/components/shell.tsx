@@ -33,6 +33,7 @@ import {
   CircleHelp,
   ShieldCheck,
   Calculator,
+  Clock,
 } from 'lucide-react';
 import { Brand } from './brand';
 import { useSession, UserContext } from './providers';
@@ -55,6 +56,7 @@ const allLinks = [
   { href: '/employees', label: 'Сотрудники', Icon: Users, group: 'Управление' },
   { href: '/users', label: 'Пользователи и доступ', Icon: ShieldCheck, group: 'Управление' },
   { href: '/calculation-rules', label: 'Расчётные правила', Icon: Calculator, group: 'Управление' },
+  { href: '/time-entries', label: 'Записи времени', Icon: Clock, group: 'Управление' },
   { href: '/periods', label: 'Отчётные периоды', Icon: CalendarDays, group: 'Управление' },
   { href: '/reports/monthly', label: 'Месячный отчёт', Icon: Table2, group: 'Отчётность' },
   {
