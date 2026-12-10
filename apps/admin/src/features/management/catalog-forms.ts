@@ -154,7 +154,7 @@ function baseFields(kind: CatalogKind) {
   return fields;
 }
 
-function updateFields(kind: CatalogKind, item: CatalogItem) {
+function updateFields(kind: CatalogKind, _item: CatalogItem) {
   const fields = baseFields(kind);
   return fields.filter((f) => f.name !== 'code');
 }
