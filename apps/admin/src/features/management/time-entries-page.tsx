@@ -7,16 +7,16 @@ import {
   Button,
   DataTable,
   Drawer,
-  Input,
   Pagination,
   Select,
   type ColumnDef,
 } from '@cp-time/ui';
-import { Search, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { FormDialog, reasonField, type FormSpec } from './form-dialog';
-import { Lookup, type LookupKind } from './lookup';
+import { type LookupKind } from './lookup';
 import { useUser } from '../../components/providers';
 import { QueryError } from '../../components/api-error';
+import type { PaginatedResults, EmployeeOption } from '../../types';
 
 type Entry = components['schemas']['Entry'];
 
@@ -65,15 +65,16 @@ export default function TimeEntriesPage() {
   const employeeQuery = useQuery({
     queryKey: [user.id, 'employees-list'],
     queryFn: async ({ signal }) => {
-      const { data } = await (api as any).GET('/api/v1/employees/', {
+      const { data } = await api.GET('/api/v1/employees/', {
         signal,
         params: { query: { page_size: 200, is_active: true } },
       });
       if (!data) return [];
-      return (data as any).results.map((r: any) => ({
-        value: String(r.id),
-        label: `${r.full_name} · № ${r.personnel_number}`,
-      }));
+      const paginated = data as PaginatedResults;
+      return (paginated.results ?? []).map((r) => {
+        const e = r as EmployeeOption;
+        return { value: String(e.id), label: `${e.full_name} · № ${e.personnel_number}` };
+      });
     },
   });
 
@@ -207,7 +208,11 @@ export default function TimeEntriesPage() {
     ],
     submit: async (v) => {
       const employeeId = Number(v.employee_id);
-      await (api as any).POST(`/api/v1/employees/${employeeId}/time-entries/`, {
+      await api.POST('/api/v1/employees/{employee_id}/time-entries/', {
+        params: {
+          header: { 'Idempotency-Key': crypto.randomUUID() }, 
+          path: { employee_id: employeeId } 
+        },
         body: {
           work_date: v.work_date!,
           work_type_id: Number(v.work_type_id),
@@ -274,10 +279,14 @@ export default function TimeEntriesPage() {
       reasonField,
     ],
     submit: async (v) => {
-      await (api as any).PATCH(`/api/v1/time-entries/${entry.id}/`, {
+      await api.PATCH('/api/v1/time-entries/{id}/', {
+        params: {
+          header: { 'Idempotency-Key': crypto.randomUUID() }, 
+          path: { id: String(entry.id) } 
+        },
         body: {
           expected_revision: entry.revision,
-          work_date: v.work_date,
+          work_date: v.work_date!,
           work_type_id: Number(v.work_type_id),
           rate_type_id: Number(v.rate_type_id),
           service_id: v.service_id ? Number(v.service_id) : null,
@@ -292,7 +301,11 @@ export default function TimeEntriesPage() {
 
   const handleDelete = async (entry: Entry) => {
     if (!deleteConfirm) return;
-    await (api as any).DELETE(`/api/v1/time-entries/${entry.id}/`, {
+    await api.DELETE('/api/v1/time-entries/{id}/', {
+      params: {
+        header: { 'Idempotency-Key': crypto.randomUUID() }, 
+        path: { id: String(entry.id) } 
+      },
       body: {
         expected_revision: entry.revision,
         reason: 'Удаление записи',
@@ -433,7 +446,7 @@ export default function TimeEntriesPage() {
             description: `Запись #${deleteConfirm.id} за ${new Intl.DateTimeFormat('ru-RU').format(new Date(deleteConfirm.work_date))} будет удалена без возможности восстановления.`,
             fields: [reasonField],
             submitLabel: 'Удалить',
-            submit: async (v) => {
+            submit: async (_v) => {
               await handleDelete(deleteConfirm);
             },
           }}

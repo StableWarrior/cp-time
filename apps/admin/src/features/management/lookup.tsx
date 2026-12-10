@@ -21,7 +21,10 @@ export type LookupKind =
   | 'rate-types'
   | 'services'
   | 'concessionaires';
+import type { PaginatedResults, CatalogOption, EmployeeOption } from '../../types';
+
 export type Option = { id: number; name: string };
+
 export function Lookup({
   kind,
   title,
@@ -135,22 +138,25 @@ export function Lookup({
       if (!knownPaths.has(kind)) {
         throw new Error(`Unknown lookup kind: ${kind}`);
       }
-      const path = paths[kind];
-      const { data } = await api.GET(path as any, { signal, params });
+      const path = paths[kind as keyof typeof paths];
+      const { data } = await api.GET(path, { signal, params });
       if (!data) throw new Error('Пустой ответ сервера');
-      const anyData = data as any;
+      const paginated = data as PaginatedResults;
       if (kind === 'employees') {
         return {
-          ...anyData,
-          results: (anyData.results ?? []).map((r: any) => ({
-            id: r.id,
-            name: `${r.full_name} · № ${r.personnel_number}`,
-          })),
+          ...paginated,
+          results: (paginated.results ?? []).map((r) => {
+            const e = r as EmployeeOption;
+            return { id: e.id, name: `${e.full_name} · № ${e.personnel_number}` };
+          }),
         };
       }
       return {
-        ...anyData,
-        results: (anyData.results ?? []).map((r: any) => ({ id: r.id, name: `${r.name} · ${r.code}` })),
+        ...paginated,
+        results: (paginated.results ?? []).map((r) => {
+          const c = r as CatalogOption;
+          return { id: c.id, name: `${c.name} · ${c.code}` };
+        }),
       };
     },
   });
