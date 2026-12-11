@@ -113,7 +113,7 @@ export default function TimesheetsPage() {
                             body: {
                               approver_id: Number(v.approver_id),
                               expected_revision: sheet.revision,
-                              reason: v.reason!,
+                              reason: v.reason || 'Новая операция',
                             },
                           });
                         },
