@@ -21,7 +21,7 @@ class PatchFieldsMixin:
 
 
 class CatalogCreateSerializer(StrictSerializer):
-    code = serializers.CharField(max_length=40)
+    code = serializers.CharField(max_length=40, required=False)
     name = serializers.CharField(max_length=250)
     description = serializers.CharField(max_length=2000, allow_blank=True, required=False)
     reason = serializers.CharField(max_length=500)

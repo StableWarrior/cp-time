@@ -113,15 +113,36 @@ function buildUpdateForm(item: CatalogItem, kind: CatalogKind): FormSpec {
 }
 
 function baseFields(kind: CatalogKind) {
+  // Для Department и RateType — code слева, name справа
+  if (kind === 'departments' || kind === 'rate-types') {
+    const fields: FormSpec['fields'] = [
+      { name: 'code', label: 'Код', required: true, maxLength: 40 },
+      { name: 'name', label: 'Название', required: true, maxLength: 250 },
+    ];
+
+    if (kind === 'rate-types') {
+      fields[0] = {
+        name: 'code',
+        label: 'Код',
+        required: true,
+        options: [
+          { value: 'REGULAR', label: 'REGULAR — Работа по норме' },
+          { value: 'OVERTIME', label: 'OVERTIME — Сверхурочная работа' },
+          { value: 'WEEKEND_HOLIDAY', label: 'WEEKEND_HOLIDAY — Выходные и праздники' },
+        ],
+      };
+    }
+
+    fields.push(reasonField);
+    return fields;
+  }
+
+  // Для остальных — name, description, reason
   const fields: FormSpec['fields'] = [
-    { name: 'code', label: 'Код', required: true, maxLength: 40 },
     { name: 'name', label: 'Название', required: true, maxLength: 250 },
-    reasonField,
   ];
 
-  if (kind !== 'departments') {
-    fields.splice(2, 0, { name: 'description', label: 'Описание', type: 'textarea', maxLength: 2000 });
-  }
+  fields.splice(2, 0, { name: 'description', label: 'Описание', type: 'textarea', maxLength: 2000 });
 
   if (kind === 'schedules') {
     fields.splice(4, 0, {
@@ -138,18 +159,7 @@ function baseFields(kind: CatalogKind) {
     });
   }
 
-  if (kind === 'rate-types') {
-    fields[0] = {
-      name: 'code',
-      label: 'Код',
-      required: true,
-      options: [
-        { value: 'REGULAR', label: 'REGULAR — Работа по норме' },
-        { value: 'OVERTIME', label: 'OVERTIME — Сверхурочная работа' },
-        { value: 'WEEKEND_HOLIDAY', label: 'WEEKEND_HOLIDAY — Выходные и праздники' },
-      ],
-    };
-  }
+  fields.push(reasonField);
 
   return fields;
 }
@@ -164,7 +174,8 @@ function initialValues(kind: CatalogKind, item: CatalogItem) {
     name: item.name,
     reason: '',
   };
-  if (kind !== 'departments') {
+
+  if (kind !== 'departments' && kind !== 'rate-types') {
     values.description = '';
   }
 
@@ -180,11 +191,16 @@ function buildSubmit(kind: CatalogKind) {
   return async (v: Record<string, string>) => {
     const endpoint = getEndpoint(kind);
     const body: Record<string, unknown> = {
-      code: v.code!,
       name: v.name!,
       reason: v.reason!,
     };
-    if (kind !== 'departments') {
+
+    // code — ручной для Department и RateType, для остальных не отправляем (генерируется на бэкенде)
+    if (kind === 'departments' || kind === 'rate-types') {
+      body.code = v.code!;
+    }
+
+    if (kind !== 'departments' && kind !== 'rate-types') {
       body.description = v.description || '';
     }
 
@@ -205,7 +221,8 @@ function buildUpdateSubmit(kind: CatalogKind, item: CatalogItem) {
       expected_revision: item.revision,
       reason: v.reason!,
     };
-    if (kind !== 'departments') {
+
+    if (kind !== 'departments' && kind !== 'rate-types') {
       body.description = v.description || '';
     }
 
