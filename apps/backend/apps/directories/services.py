@@ -1,7 +1,7 @@
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Max, Q
 from rest_framework.exceptions import ValidationError
 
 from apps.departments.models import Department, ManagerScope
@@ -81,6 +81,13 @@ def change_catalog(
         raise ValidationError("Недопустимые поля изменения.")
     obj = model() if pk is None else locked(model, pk, expected_revision)
     before = {} if pk is None else snapshot(obj, fields)
+
+    # Автогенерация code из id при создании новой записи
+    if pk is None and "code" not in values and "code" in fields:
+        obj.save()
+        obj.code = str(obj.id)
+        obj.save(update_fields=["code"])
+
     if action in {"archived", "restored"}:
         desired = action == "restored"
         if obj.is_active == desired:

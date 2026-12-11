@@ -55,9 +55,9 @@ export type FormSpec = {
 };
 export const reasonField: FormField = {
   name: 'reason',
-  label: 'Основание изменения',
+  label: 'Примечание',
   type: 'textarea',
-  required: true,
+  required: false,
   maxLength: 500,
   hint: 'Коротко опишите причину. Она сохранится в журнале действий.',
 };

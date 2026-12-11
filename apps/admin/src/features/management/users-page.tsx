@@ -97,7 +97,7 @@ export function UsersPage() {
             email: v.email!,
             password: v.password!,
             roles: chosenRoles(v),
-            reason: v.reason!,
+            reason: v.reason || 'Новая операция',
           },
         });
       },
@@ -176,7 +176,7 @@ export function UsersPage() {
       },
       submit: async (v) => {
         const params = { path: { id: String(account.id) } };
-        const base = { expected_revision: account.revision, reason: v.reason! };
+        const base = { expected_revision: account.revision, reason: v.reason || 'Новая операция' };
         if (kind === 'roles')
           await api.POST('/api/v1/users/{id}/set-roles/', {
             params,

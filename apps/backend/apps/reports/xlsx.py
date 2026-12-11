@@ -91,6 +91,8 @@ class ReportWorkbook:
         # correcting only its number format. Values are percentage points, as in the sample.
         styles = ET.fromstring(self.parts["xl/styles.xml"])
         self.formats = styles.find(tag("cellXfs"))
+        self.fonts = styles.find(tag("fonts"))
+        self.borders = styles.find(tag("borders"))
         self.formats[49].set("numFmtId", "2")
         self.calendar_styles = {}
 
@@ -113,6 +115,47 @@ class ReportWorkbook:
                     self.formats.append(variant)
             self.calendar_styles[key] = source
         return self.calendar_styles[key]
+
+    def restyle(self, cell, **changes):
+        # Копия стиля ячейки с заменой только указанных свойств.
+        variant = deepcopy(self.formats[int(cell.get("s", 0))])
+        for key, value in changes.items():
+            variant.set(key, str(value))
+        index = next(
+            (i for i, item in enumerate(self.formats) if xml(item) == xml(variant)),
+            len(self.formats),
+        )
+        if index == len(self.formats):
+            self.formats.append(variant)
+        cell.set("s", str(index))
+
+    def remove_fill(self, cell):
+        self.restyle(cell, fillId=0)
+
+    def bold(self, cell):
+        font_id = int(self.formats[int(cell.get("s", 0))].get("fontId", 0))
+        font = deepcopy(self.fonts[font_id])
+        if font.find(tag("b")) is None:
+            font.insert(0, ET.Element(tag("b")))
+            font_id = len(self.fonts)
+            self.fonts.append(font)
+        self.restyle(cell, fontId=font_id, applyFont=1)
+
+    def frame(self, rows):
+        # Тонкие границы вокруг каждой ячейки таблицы B:G.
+        border = ET.Element(tag("border"))
+        for side in ["left", "right", "top", "bottom"]:
+            ET.SubElement(border, tag(side), {"style": "thin"})
+        ET.SubElement(border, tag("diagonal"))
+        border_id = len(self.borders)
+        self.borders.append(border)
+        for row in rows:
+            for col in "BCDEFG":
+                address = f"{col}{row.get('r')}"
+                cell = next((item for item in row if item.get("r") == address), None)
+                if cell is None:
+                    cell = ET.SubElement(row, tag("c"), {"r": address})
+                self.restyle(cell, borderId=border_id, applyBorder=1)
 
     def copy_row(self, sheet, old, new, *, clear=False):
         source = self.original_rows[sheet].get(old)
@@ -204,18 +247,21 @@ class ReportWorkbook:
                 "total": {"minutes": 0},
             }
         ]
-        offset = 0
+        # Все сотрудники одного подразделения идут в одну таблицу с общей шапкой.
+        departments = {}
         for group in groups:
-            for original in range(1, 7):
-                row = self.copy_row(1, original, original + offset)
+            departments.setdefault(group["department_name"], []).append(group)
+        offset = 0
+        for department, members in departments.items():
+            # Заголовок «График работы» (строки 1–3) нужен только перед первой таблицей.
+            for original in range(1 if offset == 0 else 4, 7):
+                row = self.copy_row(1, original, original + offset, clear=original == 4)
                 if original == 3:
                     self.cell(
                         row, "A", f"на {MONTHS[data['month'].month - 1]} {data['month'].year}"
                     )
-                elif original == 4 and self.preview:
-                    self.cell(row, "C", "Предварительный отчёт")
                 elif original == 5:
-                    self.cell(row, "A", group["department_name"])
+                    self.cell(row, "A", department)
                 elif original == 6:
                     for day in range(1, 32):
                         info = data["days"][day - 1] if day <= len(data["days"]) else None
@@ -226,96 +272,101 @@ class ReportWorkbook:
                             style=self.calendar_style(6, day, bool(info and info["is_weekend"])),
                         )
                 rows.append(row)
-            merges.extend(
-                f"A{row + offset}:{col}{row + offset}"
-                for row, col in [(2, "AI"), (3, "AI"), (5, "AJ")]
-            )
-            start = offset + 7
-            cursor = start
-            tariffs = ["REGULAR", "OVERTIME"]
-            tariffs += sorted({item["rate_code"] for item in group["rows"]} - set(tariffs))
-            for tariff in tariffs:
-                items = [item for item in group["rows"] if item["rate_code"] == tariff]
-                count = max(4, len(items))
-                rate_start = cursor
-                for index in range(count):
-                    prototype = (7 if tariff == "REGULAR" else 11) + min(index, 3)
-                    row = self.copy_row(1, prototype, cursor, clear=True)
-                    item = items[index] if index < len(items) else None
-                    values = [
-                        item[key] if item else ""
-                        for key in ["service_name", "concessionaire_name", "work_type_name"]
-                    ]
-                    for col, value in zip(["D", "E", "F"], values, strict=True):
-                        self.cell(row, col, value or None)
-                    for day in range(1, 32):
-                        cell = item["cells"][day - 1] if item and day <= len(data["days"]) else None
-                        info = data["days"][day - 1] if day <= len(data["days"]) else None
+            if offset == 0:
+                merges.extend(["A2:AI2", "A3:AI3"])
+            merges.append(f"A{offset + 5}:AJ{offset + 5}")
+            table_start = cursor = offset + 7
+            for group in members:
+                start = cursor
+                tariffs = ["REGULAR", "OVERTIME"]
+                tariffs += sorted({item["rate_code"] for item in group["rows"]} - set(tariffs))
+                for tariff in tariffs:
+                    items = [item for item in group["rows"] if item["rate_code"] == tariff]
+                    count = max(4, len(items))
+                    rate_start = cursor
+                    for index in range(count):
+                        prototype = (7 if tariff == "REGULAR" else 11) + min(index, 3)
+                        row = self.copy_row(1, prototype, cursor, clear=True)
+                        item = items[index] if index < len(items) else None
+                        values = [
+                            item[key] if item else ""
+                            for key in ["service_name", "concessionaire_name", "work_type_name"]
+                        ]
+                        for col, value in zip(["D", "E", "F"], values, strict=True):
+                            self.cell(row, col, value or None)
+                        for day in range(1, 32):
+                            cell = item["cells"][day - 1] if item and day <= len(data["days"]) else None
+                            info = data["days"][day - 1] if day <= len(data["days"]) else None
+                            self.cell(
+                                row,
+                                column(day + 6),
+                                Decimal(cell["minutes"]) / 60 if cell else None,
+                                style=self.calendar_style(
+                                    prototype, day, bool(info and info["is_weekend"])
+                                ),
+                            )
+                        actual = item["total"]["minutes"] if item else 0
+                        self.cell(row, "AL", Decimal(actual) / 60, formula=f"SUM(G{cursor}:AK{cursor})")
                         self.cell(
                             row,
-                            column(day + 6),
-                            Decimal(cell["minutes"]) / 60 if cell else None,
-                            style=self.calendar_style(
-                                prototype, day, bool(info and info["is_weekend"])
-                            ),
+                            "A",
+                            short_name(group["employee_name"]) if cursor == start else None,
+                            style=57 if cursor == start else 58,
                         )
-                    actual = item["total"]["minutes"] if item else 0
-                    self.cell(row, "AL", Decimal(actual) / 60, formula=f"SUM(G{cursor}:AK{cursor})")
-                    self.cell(
-                        row,
-                        "A",
-                        short_name(group["employee_name"]) if cursor == start else None,
-                        style=57 if cursor == start else 58,
-                    )
-                    self.cell(
-                        row,
-                        "B",
-                        group["position_name"] if cursor == start else None,
-                        style=60 if cursor == start else 61,
-                    )
-                    label = (
-                        "Работа по норме 40ч в неделю"
-                        if tariff == "REGULAR"
-                        else "Сверхурочная работа"
-                        if tariff == "OVERTIME"
-                        else items[0]["rate_type_name"]
-                    )
-                    self.cell(
-                        row,
-                        "C",
-                        label if index == 0 else None,
-                        style=57
-                        if index == 0 and tariff == "REGULAR"
-                        else 63
-                        if index == 0
-                        else 59
-                        if index == count - 1
-                        else 58,
-                    )
-                    self.fit_row(row, values, [8, 23, 15])
-                    rows.append(row)
-                    cursor += 1
-                merges.append(f"C{rate_start}:C{cursor - 1}")
-            self.cell(rows[-1], "A", None, style=59)
-            self.cell(rows[-1], "B", None, style=62)
-            merges.extend([f"A{start}:A{cursor - 1}", f"B{start}:B{cursor - 1}"])
+                        self.cell(
+                            row,
+                            "B",
+                            group["position_name"] if cursor == start else None,
+                            style=60 if cursor == start else 61,
+                        )
+                        label = (
+                            "Работа по норме 40ч в неделю"
+                            if tariff == "REGULAR"
+                            else "Сверхурочная работа"
+                            if tariff == "OVERTIME"
+                            else items[0]["rate_type_name"]
+                        )
+                        self.cell(
+                            row,
+                            "C",
+                            label if index == 0 else None,
+                            style=57
+                            if index == 0 and tariff == "REGULAR"
+                            else 63
+                            if index == 0
+                            else 59
+                            if index == count - 1
+                            else 58,
+                        )
+                        for cell in row:
+                            if re.sub(r"\d", "", cell.get("r")) not in {"A", "B", "C"}:
+                                self.remove_fill(cell)
+                        self.fit_row(row, values, [8, 23, 15])
+                        rows.append(row)
+                        cursor += 1
+                    merges.append(f"C{rate_start}:C{cursor - 1}")
+                self.cell(rows[-1], "A", None, style=59)
+                self.cell(rows[-1], "B", None, style=62)
+                merges.extend([f"A{start}:A{cursor - 1}", f"B{start}:B{cursor - 1}"])
             row = self.copy_row(1, 15, cursor, clear=True)
-            formula = (
-                f"SUM(AL{start}:AL{cursor - 1})"
-                if len(groups) == 1
-                else f"SUBTOTAL(9,AL{start}:AL{cursor - 1})"
+            function = "SUM(" if len(departments) == 1 else "SUBTOTAL(9,"
+            minutes = sum(group["total"]["minutes"] for group in members)
+            self.cell(
+                row,
+                "AL",
+                Decimal(minutes) / 60,
+                formula=f"{function}AL{table_start}:AL{cursor - 1})",
             )
-            self.cell(row, "AL", Decimal(group["total"]["minutes"]) / 60, formula=formula)
             rows.append(row)
-            offset = cursor + 1
-        if len(groups) > 1:
-            row = self.copy_row(1, 15, offset + 1, clear=True)
+            offset = cursor - 3
+        if len(departments) > 1:
+            row = self.copy_row(1, 15, cursor + 2, clear=True)
             self.cell(row, "A", "Итого по выборке")
             self.cell(
                 row,
                 "AL",
                 Decimal(data["total"]["minutes"]) / 60,
-                formula=f"SUBTOTAL(9,AL7:AL{offset})",
+                formula=f"SUBTOTAL(9,AL7:AL{cursor})",
             )
             rows.append(row)
         self.set_sheet(1, rows, merges, int(rows[-1].get("r")))
@@ -326,8 +377,6 @@ class ReportWorkbook:
         rows = [self.copy_row(2, index, index, clear=True) for index in range(1, 19)]
         for row in rows:
             row.set("hidden", "1")
-        merges = [item.get("ref") for item in self.templates[2].find(tag("mergeCells"))]
-        offset = 0
         employees = data["employees"] or [
             {
                 "employee_name": "",
@@ -336,18 +385,12 @@ class ReportWorkbook:
                 "selected_percent": "0.00",
             }
         ]
+        # Одна шапка на всех сотрудников.
+        for original in range(19, 24):
+            rows.append(self.copy_row(2, original, original, clear=original == 22))
+        start = 24
         for employee in employees:
-            for original in range(19, 24):
-                row = self.copy_row(2, original, original + offset)
-                if original == 21:
-                    self.cell(
-                        row, "B", f"{data['date_from']:%d.%m.%Y} - {data['date_to']:%d.%m.%Y}"
-                    )
-                if original == 22 and self.preview:
-                    self.cell(row, "A", "Предварительный отчёт")
-                rows.append(row)
-            start = offset + 24
-            count = max(6, len(employee["rows"]))
+            count = max(1, len(employee["rows"]))
             previous_position = None
             for index in range(count):
                 row = self.copy_row(2, 24 + min(index, 5), start + index, clear=True)
@@ -371,6 +414,9 @@ class ReportWorkbook:
                         ],
                         [16, 26, 8, 23],
                     )
+                for cell in row:
+                    if cell.get("r").startswith(("D", "E")):
+                        self.remove_fill(cell)
                 rows.append(row)
             total_row = start + count
             row = self.copy_row(2, 30, total_row)
@@ -387,12 +433,10 @@ class ReportWorkbook:
                 formula=f"SUM(G{start}:G{total_row - 1})",
             )
             rows.append(row)
-            for original in range(31, 35):
-                rows.append(self.copy_row(2, original, total_row + original - 30))
-            offset = total_row - 13
+            start = total_row + 1
+        end = start - 1
         if len(employees) > 1:
-            end = int(rows[-1].get("r"))
-            row = self.copy_row(2, 30, end + 2, clear=True)
+            row = self.copy_row(2, 30, start, clear=True)
             self.cell(row, "E", "Итого по выборке")
             self.cell(
                 row,
@@ -400,7 +444,24 @@ class ReportWorkbook:
                 Decimal(data["totals"]["weighted_units"]) / (60 * MICRO),
                 formula=f'SUMIF(E24:E{end},"итого",F24:F{end})',
             )
+            for cell in row:
+                if cell.get("r").startswith(("E", "F")):
+                    self.bold(cell)
             rows.append(row)
+            start += 1
+        self.frame([row for row in rows if int(row.get("r")) >= 23])
+        # Пояснения о ставках — один раз под таблицей.
+        for original in range(31, 35):
+            rows.append(self.copy_row(2, original, start + original - 31))
+        merges = []
+        for item in self.templates[2].find(tag("mergeCells")):
+            ref = item.get("ref")
+            first, last = map(int, re.findall(r"\d+", ref))
+            if last < 24:
+                merges.append(ref)
+            elif first >= 31:
+                shift = start - 31
+                merges.append(re.sub(r"\d+", lambda m: str(int(m[0]) + shift), ref))
         self.set_sheet(2, rows, merges, int(rows[-1].get("r")))
 
     def metadata(self, values):
@@ -408,10 +469,15 @@ class ReportWorkbook:
 
     def finish(self):
         # Metadata belongs to document properties and audit, not extra visible worksheets.
-        self.formats.set("count", str(len(self.formats)))
-        self.parts["xl/styles.xml"] = replace_element(
-            self.parts["xl/styles.xml"], "cellXfs", self.formats
-        )
+        for name, element in [
+            ("fonts", self.fonts),
+            ("borders", self.borders),
+            ("cellXfs", self.formats),
+        ]:
+            element.set("count", str(len(element)))
+            self.parts["xl/styles.xml"] = replace_element(
+                self.parts["xl/styles.xml"], name, element
+            )
         workbook = self.parts["xl/workbook.xml"]
         for number in [1, 2]:
             if number not in self.included:
