@@ -63,13 +63,6 @@ export function onboardForm(): FormSpec {
         required: true,
       },
       {
-        name: 'schedule_id',
-        label: 'График работы',
-        type: 'lookup',
-        lookup: 'schedules',
-        required: true,
-      },
-      {
         name: 'account_mode',
         label: 'Доступ сотрудника',
         type: 'select',
@@ -120,7 +113,6 @@ export function onboardForm(): FormSpec {
           start_date: v.start_date!,
           department_id: Number(v.department_id),
           position_id: Number(v.position_id),
-          schedule_id: Number(v.schedule_id),
           reason: v.reason || 'Новая операция',
           ...(v.person_mode === 'existing'
             ? { person_id: Number(v.person_id) }

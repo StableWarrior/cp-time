@@ -38,7 +38,6 @@ type CatalogKind = 'departments' | 'positions' | 'schedules' | 'services' | 'con
 const TABS = [
   { value: 'departments', label: 'Подразделения' },
   { value: 'positions', label: 'Должности' },
-  { value: 'schedules', label: 'Графики' },
   { value: 'services', label: 'Сервисы' },
   { value: 'concessionaires', label: 'Концеденты' },
   { value: 'work-types', label: 'Виды работ' },
