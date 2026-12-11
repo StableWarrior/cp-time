@@ -139,7 +139,7 @@ export function RulesPage() {
             overtime_first_factor: v.overtime_first_factor!,
             overtime_after_factor: v.overtime_after_factor!,
             weekend_factor: v.weekend_factor!,
-            reason: v.reason!,
+            reason: v.reason || 'Новая операция',
           },
         });
       },
@@ -177,7 +177,7 @@ export function RulesPage() {
       submit: async (v) => {
         await api.POST('/api/v1/calculation-rules/{id}/approve/', {
           params: { path: { id: String(rule.id) } },
-          body: { expected_config_hash: rule.config_hash, reason: v.reason! },
+          body: { expected_config_hash: rule.config_hash, reason: v.reason || 'Новая операция' },
         });
       },
     });

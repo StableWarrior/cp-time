@@ -96,7 +96,7 @@ export function PeriodsPage() {
           body: {
             month: `${v.month}-01`,
             calculation_rule_id: Number(v.calculation_rule_id),
-            reason: v.reason!,
+            reason: v.reason || 'Новая операция',
           },
         });
       },
@@ -142,7 +142,7 @@ export function PeriodsPage() {
         } as const;
         await api.POST(paths[kind], {
           params: { path: { id: String(period.id) } },
-          body: { expected_revision: period.revision, reason: v.reason! },
+          body: { expected_revision: period.revision, reason: v.reason || 'Новая операция' },
         });
       },
     });

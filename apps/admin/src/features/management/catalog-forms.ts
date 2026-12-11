@@ -192,7 +192,7 @@ function buildSubmit(kind: CatalogKind) {
     const endpoint = getEndpoint(kind);
     const body: Record<string, unknown> = {
       name: v.name!,
-      reason: v.reason!,
+      reason: v.reason || 'Новая операция',
     };
 
     // code — ручной для Department и RateType, для остальных не отправляем (генерируется на бэкенде)
@@ -219,7 +219,7 @@ function buildUpdateSubmit(kind: CatalogKind, item: CatalogItem) {
     const body: Record<string, unknown> = {
       name: v.name!,
       expected_revision: item.revision,
-      reason: v.reason!,
+      reason: v.reason || 'Новая операция',
     };
 
     if (kind !== 'departments' && kind !== 'rate-types') {

@@ -221,7 +221,7 @@ export default function TimeEntriesPage() {
           concessionaire_id: v.concessionaire_id ? Number(v.concessionaire_id) : null,
           duration_minutes: Number(v.hours) * 60,
           comment: v.comment || '',
-          reason: v.reason!,
+          reason: v.reason || 'Новая операция',
         },
       });
     },
@@ -293,7 +293,7 @@ export default function TimeEntriesPage() {
           concessionaire_id: v.concessionaire_id ? Number(v.concessionaire_id) : null,
           duration_minutes: Number(v.hours) * 60,
           comment: v.comment || '',
-          reason: v.reason!,
+          reason: v.reason || 'Новая операция',
         },
       });
     },

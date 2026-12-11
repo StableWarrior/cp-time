@@ -121,7 +121,7 @@ export function onboardForm(): FormSpec {
           department_id: Number(v.department_id),
           position_id: Number(v.position_id),
           schedule_id: Number(v.schedule_id),
-          reason: v.reason!,
+          reason: v.reason || 'Новая операция',
           ...(v.person_mode === 'existing'
             ? { person_id: Number(v.person_id) }
             : {
@@ -169,7 +169,7 @@ export function linkAccountForm(employee: Employee): FormSpec {
         body: {
           user_id: v.user_id ? Number(v.user_id) : null,
           expected_revision: employee.revision,
-          reason: v.reason!,
+          reason: v.reason || 'Новая операция',
         },
       });
     },
