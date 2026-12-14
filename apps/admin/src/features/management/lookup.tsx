@@ -87,7 +87,10 @@ export function Lookup({
           },
         });
         if (!data) throw new Error('Пустой ответ сервера');
-        return data;
+        return {
+          ...data,
+          results: data.results.filter((r) => r.id !== user.id),
+        };
       }
       if (kind === 'people') {
         const { data } = await api.GET('/api/v1/people/', { signal, params });

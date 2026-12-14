@@ -85,6 +85,11 @@ class AssignApproverSerializer(RevisionSerializer):
     approver_id = serializers.IntegerField(min_value=1)
 
 
+class AssignAndSubmitSerializer(RevisionSerializer):
+    approver_id = serializers.IntegerField(min_value=1)
+    reason = serializers.CharField(max_length=500, default="Назначение и отправка на согласование")
+
+
 class TransitionSerializer(RevisionSerializer):
     reason = serializers.CharField(max_length=500, required=False, default="Переход табеля")
 
@@ -136,3 +141,10 @@ class SnapshotSerializer(serializers.ModelSerializer):
             "superseded",
         ]
         read_only_fields = fields
+
+
+class BulkApproverAssignSerializer(StrictSerializer):
+    department_id = serializers.IntegerField(min_value=1)
+    month = serializers.DateField()
+    approver_id = serializers.IntegerField(min_value=1)
+    reason = serializers.CharField(max_length=500, default="Массовое назначение согласующего")

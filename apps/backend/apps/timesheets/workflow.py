@@ -128,6 +128,36 @@ def apply_transition(sheet, *, actor, action, reason, approver_id=None, correlat
             )
         sheet.approver = approver
         payload = {"approver_id": approver.pk}
+    elif action == "ASSIGN_AND_SUBMIT":
+        if Role.ADMIN not in roles_for(actor):
+            raise PermissionDenied()
+        if state not in {Timesheet.Status.DRAFT, Timesheet.Status.RETURNED}:
+            raise Conflict("Табель уже отправлен или согласован.")
+        if not sheet.employee.is_active or not sheet.employee.person.is_active:
+            raise Conflict("Сотрудник архивирован.")
+        # Назначить согласующего
+        approver = User.objects.filter(pk=approver_id).first()
+        if approver is None or not eligible_approver(approver, sheet):
+            raise ValidationError(
+                {
+                    "approver_id": [
+                        "Выберите другого активного согласующего с доступом ко всему месяцу."
+                    ]
+                }
+            )
+        sheet.approver = approver
+        # Отправить на согласование (аналогично SUBMITTED, но от имени админа)
+        source, digest = sheet_content(sheet)
+        if not source["entries"]:
+            raise Conflict(
+                "Пустой табель пока нельзя отправить; правила отсутствий не утверждены.",
+                code="empty_timesheet",
+            )
+        sheet.status = Timesheet.Status.PENDING_APPROVAL
+        sheet.submitted_by, sheet.submitted_at = actor, timezone.now()
+        sheet.approved_by, sheet.approved_at, sheet.return_reason = None, None, ""
+        payload = {"approver_id": approver.pk, "input_hash": digest}
+        action = "SUBMITTED"  # для логирования используем SUBMITTED
     elif action == "SUBMITTED":
         if sheet.employee.user_id != actor.pk:
             raise PermissionDenied("Отправить табель может только его владелец.")
