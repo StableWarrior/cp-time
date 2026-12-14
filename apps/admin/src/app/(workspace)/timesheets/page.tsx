@@ -146,7 +146,7 @@ export default function TimesheetsPage() {
                           reasonField,
                         ],
                         submit: async (v) => {
-                          await api.POST('/api/v1/timesheets/{id}/set-approver/', {
+                          await api.POST('/api/v1/timesheets/{id}/assign-and-submit/', {
                             params: { path: { id: String(sheet.id) } },
                             body: {
                               approver_id: Number(v.approver_id),
@@ -213,12 +213,12 @@ export default function TimesheetsPage() {
                         reasonField,
                       ],
                       submit: async (v) => {
-                        await api.POST('/api/v1/timesheets/bulk-set-approver/' as any, {
+                        await api.POST('/api/v1/timesheets/bulk-assign-and-submit/' as any, {
                           body: {
                             department_id: dept.id ?? 0,
                             month: firstSheet.month,
                             approver_id: Number(v.approver_id),
-                            reason: v.reason || 'Массовое назначение согласующего',
+                            reason: v.reason || 'Массовое назначение и отправка на согласование',
                           },
                         });
                       },

@@ -85,6 +85,11 @@ class AssignApproverSerializer(RevisionSerializer):
     approver_id = serializers.IntegerField(min_value=1)
 
 
+class AssignAndSubmitSerializer(RevisionSerializer):
+    approver_id = serializers.IntegerField(min_value=1)
+    reason = serializers.CharField(max_length=500, default="Назначение и отправка на согласование")
+
+
 class TransitionSerializer(RevisionSerializer):
     reason = serializers.CharField(max_length=500, required=False, default="Переход табеля")
 

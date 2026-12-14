@@ -22,6 +22,7 @@ from .review_serializers import (
 from .selectors import visible_timesheets
 from .serializers import (
     ApproverOptionSerializer,
+    AssignAndSubmitSerializer,
     AssignApproverSerializer,
     BulkApproverAssignSerializer,
     BulkApprovalSerializer,
@@ -228,6 +229,13 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
     def set_approver(self, request, pk=None):
         return self.sheet_action(request, pk, "ASSIGNED", AssignApproverSerializer)
 
+    @extend_schema(
+        request=AssignAndSubmitSerializer, responses={200: TimesheetSerializer, **ERRORS}
+    )
+    @action(detail=True, methods=["post"], url_path="assign-and-submit")
+    def assign_and_submit(self, request, pk=None):
+        return self.sheet_action(request, pk, "ASSIGN_AND_SUBMIT", AssignAndSubmitSerializer)
+
     @extend_schema(request=TransitionSerializer, responses={200: TimesheetSerializer, **ERRORS})
     @action(detail=True, methods=["post"])
     def submit(self, request, pk=None):
@@ -309,6 +317,58 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
                     actor=request.user,
                     requests=[{"id": sheet.id, "expected_revision": sheet.revision}],
                     action="ASSIGNED",
+                    approver_id=approver_id,
+                    reason=reason,
+                    correlation_id=correlation_id,
+                )
+                if sheets_updated:
+                    results.append(TimesheetSerializer(sheets_updated[0]).data)
+            except Exception:
+                continue
+
+        return Response(TimesheetSerializer(results, many=True).data)
+
+    @extend_schema(
+        request=BulkApproverAssignSerializer,
+        responses={200: TimesheetSerializer(many=True), 400: ErrorSerializer},
+    )
+    @action(detail=False, methods=["post"], url_path="bulk-assign-and-submit")
+    def bulk_assign_and_submit(self, request):
+        from django.db.models import Q
+        from apps.employees.models import EmployeeAssignmentHistory
+        from django.shortcuts import get_object_or_404
+
+        serializer = BulkApproverAssignSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        month_date = data["month"]
+        period = get_object_or_404(ReportingPeriod.objects.all(), month=month_date)
+
+        dept_id = data["department_id"]
+        approver_id = data["approver_id"]
+        reason = data["reason"]
+        correlation_id = request.correlation_id
+
+        employee_ids = EmployeeAssignmentHistory.objects.filter(
+            department_id=dept_id,
+            valid_from__lte=period.end_date,
+        ).filter(Q(valid_to__isnull=True) | Q(valid_to__gt=period.month)).values_list(
+            "employee_id", flat=True
+        )
+
+        sheets = Timesheet.objects.filter(
+            period=period,
+            employee_id__in=employee_ids,
+        ).select_related("employee__person")
+
+        results = []
+        for sheet in sheets:
+            try:
+                sheets_updated = workflow.transition(
+                    actor=request.user,
+                    requests=[{"id": sheet.id, "expected_revision": sheet.revision}],
+                    action="ASSIGN_AND_SUBMIT",
                     approver_id=approver_id,
                     reason=reason,
                     correlation_id=correlation_id,
