@@ -12,7 +12,7 @@ from common.permissions import BusinessUser
 from . import workflow
 from .filters import TimesheetFilter
 from .management import approver_options, period_readiness
-from .models import ReportingPeriod
+from .models import ReportingPeriod, Timesheet
 from .review import sheet_review
 from .review_serializers import (
     ApprovalQueueSerializer,
@@ -23,6 +23,7 @@ from .selectors import visible_timesheets
 from .serializers import (
     ApproverOptionSerializer,
     AssignApproverSerializer,
+    BulkApproverAssignSerializer,
     BulkApprovalSerializer,
     DecisionSerializer,
     PeriodCreateSerializer,
@@ -103,6 +104,68 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         return visible_timesheets(self.request.user)
+
+    @action(detail=False, methods=["get"], url_path="by-department")
+    def by_department(self, request):
+        from django.db.models import Q
+        from apps.employees.models import EmployeeAssignmentHistory
+        from django.shortcuts import get_object_or_404
+        from rest_framework.exceptions import ValidationError
+        from datetime import datetime
+
+        month_str = request.query_params.get("month")
+        if not month_str:
+            raise ValidationError("Укажите месяц")
+        try:
+            month_date = datetime.fromisoformat(month_str).replace(day=1)
+        except ValueError:
+            raise ValidationError("Неверный формат месяца")
+
+        period = get_object_or_404(
+            ReportingPeriod.objects.all(), month=month_date
+        )
+
+        timesheets = Timesheet.objects.filter(
+            period=period
+        ).select_related(
+            "employee__person",
+        ).prefetch_related("employee__assignments__department")
+
+        dept_map = {}
+        for ts in timesheets:
+            assignments = ts.employee.assignments.filter(
+                valid_from__lte=period.end_date
+            ).filter(
+                Q(valid_to__isnull=True) | Q(valid_to__gt=period.month)
+            ).order_by("-valid_from")
+
+            dept_name = "Не назначен"
+            dept_id = None
+            if assignments.exists():
+                latest = assignments.first()
+                dept_name = latest.department_name_snapshot or latest.department.name
+                dept_id = latest.department_id
+
+            if dept_id not in dept_map:
+                dept_map[dept_id] = {
+                    "id": dept_id,
+                    "name": dept_name,
+                    "timesheets": [],
+                }
+            dept_map[dept_id]["timesheets"].append(
+                {
+                    "id": ts.id,
+                    "employee_id": ts.employee_id,
+                    "employee_name": ts.employee.person.full_name,
+                    "personnel_number": ts.employee.personnel_number,
+                    "month": str(ts.period.month),
+                    "status": ts.status,
+                    "revision": ts.revision,
+                    "approver_id": ts.approver_id,
+                }
+            )
+
+        return Response({"departments": list(dept_map.values())})
 
     @extend_schema(
         parameters=[OpenApiParameter("search", type=str)],
@@ -204,6 +267,58 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
         return self.get_paginated_response(
             DecisionSerializer(self.paginate_queryset(rows), many=True).data
         )
+
+    @extend_schema(
+        request=BulkApproverAssignSerializer,
+        responses={200: TimesheetSerializer(many=True), 400: ErrorSerializer},
+    )
+    @action(detail=False, methods=["post"], url_path="bulk-set-approver")
+    def bulk_set_approver(self, request):
+        from django.db.models import Q
+        from apps.employees.models import EmployeeAssignmentHistory
+        from django.shortcuts import get_object_or_404
+
+        serializer = BulkApproverAssignSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        month_date = data["month"]
+        period = get_object_or_404(ReportingPeriod.objects.all(), month=month_date)
+
+        dept_id = data["department_id"]
+        approver_id = data["approver_id"]
+        reason = data["reason"]
+        correlation_id = request.correlation_id
+
+        employee_ids = EmployeeAssignmentHistory.objects.filter(
+            department_id=dept_id,
+            valid_from__lte=period.end_date,
+        ).filter(Q(valid_to__isnull=True) | Q(valid_to__gt=period.month)).values_list(
+            "employee_id", flat=True
+        )
+
+        sheets = Timesheet.objects.filter(
+            period=period,
+            employee_id__in=employee_ids,
+        ).select_related("employee__person")
+
+        results = []
+        for sheet in sheets:
+            try:
+                sheets_updated = workflow.transition(
+                    actor=request.user,
+                    requests=[{"id": sheet.id, "expected_revision": sheet.revision}],
+                    action="ASSIGNED",
+                    approver_id=approver_id,
+                    reason=reason,
+                    correlation_id=correlation_id,
+                )
+                if sheets_updated:
+                    results.append(TimesheetSerializer(sheets_updated[0]).data)
+            except Exception:
+                continue
+
+        return Response(TimesheetSerializer(results, many=True).data)
 
 
 class SnapshotViewSet(viewsets.ReadOnlyModelViewSet):
