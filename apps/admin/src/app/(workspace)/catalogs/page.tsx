@@ -5,6 +5,7 @@ import { api } from '@cp-time/api-client';
 import {
   Badge,
   Button,
+  ConfirmDialog,
   DataTable,
   Drawer,
   Pagination,
@@ -72,7 +73,6 @@ export default function CatalogsPage() {
   const debounced = useDebounce(search);
   const [selected, setSelected] = useState<CatalogRow | null>(null);
   const [form, setForm] = useState<FormSpec | null>(null);
-  const [archiveConfirm, setArchiveConfirm] = useState<CatalogRow | null>(null);
 
   const query = useQuery({
     queryKey: [user.id, 'catalogs', activeTab, page, debounced],
@@ -130,17 +130,6 @@ export default function CatalogsPage() {
 
   const handleEdit = (item: CatalogRow) => {
     setForm(updateForm(activeTab, item));
-  };
-
-  const handleArchive = (item: CatalogRow) => {
-    setArchiveConfirm(item);
-  };
-
-  const confirmArchive = async () => {
-    if (!archiveConfirm) return;
-    await archiveAction(activeTab, archiveConfirm)();
-    setArchiveConfirm(null);
-    void query.refetch();
   };
 
   return (
@@ -244,17 +233,30 @@ export default function CatalogsPage() {
                   Изменить
                 </Button>
                 {selected.is_active ? (
-                  <Button variant="secondary" onClick={() => handleArchive(selected)}>
-                    Архивировать
-                  </Button>
+                  <ConfirmDialog
+                    title={`Архивировать «${selected.name}»?`}
+                    description="Запись получит статус «Архив»."
+                    confirmLabel="Архивировать"
+                    danger
+                    trigger={<Button variant="secondary">Архивировать</Button>}
+                    onConfirm={async () => {
+                      await archiveAction(activeTab, selected)();
+                      setSelected(null);
+                      void query.refetch();
+                    }}
+                  />
                 ) : (
-                  <Button variant="secondary" onClick={async () => {
-                    await restoreAction(activeTab, selected)();
-                    setSelected(null);
-                    void query.refetch();
-                  }}>
-                    Восстановить
-                  </Button>
+                  <ConfirmDialog
+                    title={`Восстановить «${selected.name}»?`}
+                    description="Запись вернётся в активные."
+                    confirmLabel="Восстановить"
+                    trigger={<Button variant="secondary">Восстановить</Button>}
+                    onConfirm={async () => {
+                      await restoreAction(activeTab, selected)();
+                      setSelected(null);
+                      void query.refetch();
+                    }}
+                  />
                 )}
               </div>
             )}
@@ -263,20 +265,6 @@ export default function CatalogsPage() {
       </Drawer>
 
       {form && <FormDialog spec={form} onClose={() => setForm(null)} />}
-
-      {archiveConfirm && (
-        <div className="stack">
-          <p>Архивировать «{archiveConfirm.name}»?</p>
-          <div className="management-actions">
-            <Button variant="secondary" onClick={() => setArchiveConfirm(null)}>
-              Отмена
-            </Button>
-            <Button variant="danger" onClick={confirmArchive}>
-              Архивировать
-            </Button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

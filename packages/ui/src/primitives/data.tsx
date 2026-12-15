@@ -28,6 +28,7 @@ export function DataTable<T>({
   emptyTitle = 'Записей пока нет',
   emptyDescription,
   rowId,
+  onRowClick,
 }: {
   data: T[];
   columns: ColumnDef<T>[];
@@ -36,6 +37,7 @@ export function DataTable<T>({
   emptyTitle?: string;
   emptyDescription?: string;
   rowId: (row: T) => string;
+  onRowClick?: (row: T) => void;
 }) {
   const table = useReactTable({
     data,
@@ -82,7 +84,7 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {table.getRowModel().rows.map((row) => (
-            <tr key={row.id}>
+            <tr key={row.id} onClick={() => onRowClick?.(row.original)} className="ui-table-row">
               {row.getVisibleCells().map((cell) => (
                 <td
                   key={cell.id}
