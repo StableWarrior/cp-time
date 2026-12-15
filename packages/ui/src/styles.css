@@ -616,6 +616,9 @@ svg {
 .ui-table tbody tr:last-child td {
   border-bottom: 0;
 }
+.ui-table tbody tr {
+  cursor: pointer;
+}
 .ui-table tbody tr:hover {
   background: var(--surface-hover);
 }

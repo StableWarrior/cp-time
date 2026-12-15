@@ -362,6 +362,7 @@ export default function TimeEntriesPage() {
               loading={query.isPending}
               emptyTitle="Записей пока нет"
               emptyDescription="Записи появятся после внесения трудозатрат."
+              onRowClick={(row) => setSelected(row)}
             />
             <Pagination
               page={page}
