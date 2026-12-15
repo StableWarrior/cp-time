@@ -6,6 +6,7 @@ import {
   Avatar,
   Badge,
   Button,
+  ConfirmDialog,
   DataTable,
   Drawer,
   Input,
@@ -15,7 +16,7 @@ import {
 } from '@cp-time/ui';
 import { Search } from 'lucide-react';
 import { FormDialog, type FormSpec } from '../../../features/management/form-dialog';
-import { onboardForm, linkAccountForm } from '../../../features/management/employee-forms';
+import { onboardForm, linkAccountForm, dismissForm } from '../../../features/management/employee-forms';
 import { useUser } from '../../../components/providers';
 import { QueryError } from '../../../components/api-error';
 import { useDebounce } from '../../../lib/queries';
@@ -195,6 +196,28 @@ export default function EmployeesPage() {
                 <Button variant="secondary" onClick={() => setForm(linkAccountForm(selected))}>
                   Привязать учётку
                 </Button>
+                {selected.is_active && (
+                  <Button variant="secondary" onClick={() => setForm(dismissForm(selected))}>
+                    {selected.end_date ? 'Изменить дату увольнения' : 'Уволить'}
+                  </Button>
+                )}
+                {selected.is_active && selected.end_date && (
+                  <ConfirmDialog
+                    title={`Архивировать: ${selected.full_name}?`}
+                    description="Убедитесь, что табель за последний месяц уже отправлен."
+                    confirmLabel="Архивировать"
+                    danger
+                    trigger={<Button variant="secondary">Архивировать</Button>}
+                    onConfirm={async () => {
+                      await api.POST('/api/v1/employees/{id}/archive/', {
+                        params: { path: { id: String(selected.id) } },
+                        body: { expected_revision: selected.revision, reason: 'Архивирование после увольнения' },
+                      });
+                      setSelected(null);
+                      void query.refetch();
+                    }}
+                  />
+                )}
               </div>
             )}
           </div>

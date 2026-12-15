@@ -167,3 +167,25 @@ export function linkAccountForm(employee: Employee): FormSpec {
     },
   };
 }
+
+export function dismissForm(employee: Employee): FormSpec {
+  return {
+    title: 'Увольнение сотрудника',
+    description: `${employee.full_name} · № ${employee.personnel_number}`,
+    initial: { end_date: employee.end_date || '' },
+    fields: [
+      { name: 'end_date', label: 'Последний рабочий день', type: 'date', required: true },
+      reasonField,
+    ],
+    submit: async (v) => {
+      await api.PATCH('/api/v1/employees/{id}/', {
+        params: { path: { id: String(employee.id) } },
+        body: {
+          end_date: v.end_date ?? null,
+          expected_revision: employee.revision,
+          reason: v.reason || 'Увольнение',
+        },
+      });
+    },
+  };
+}
