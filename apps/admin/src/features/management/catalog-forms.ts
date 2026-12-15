@@ -243,7 +243,7 @@ export function archiveAction(kind: CatalogKind, item: CatalogItem) {
     const endpoint = getArchiveEndpoint(kind);
     await api.POST(endpoint, {
       params: { path: { id: String(item.id) } },
-      body: { reason: `Архивирование ${item.name}` } as never,
+      body: { expected_revision: item.revision, reason: `Архивирование ${item.name}` } as never,
     });
   };
 }
@@ -253,7 +253,7 @@ export function restoreAction(kind: CatalogKind, item: CatalogItem) {
     const endpoint = getRestoreEndpoint(kind);
     await api.POST(endpoint, {
       params: { path: { id: String(item.id) } },
-      body: { reason: `Восстановление ${item.name}` } as never,
+      body: { expected_revision: item.revision, reason: `Восстановление ${item.name}` } as never,
     });
   };
 }
