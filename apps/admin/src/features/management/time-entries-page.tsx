@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api, type components } from '@cp-time/api-client';
+import { api, idempotencyKey, type components } from '@cp-time/api-client';
 import {
   Badge,
   Button,
@@ -210,7 +210,7 @@ export default function TimeEntriesPage() {
       const employeeId = Number(v.employee_id);
       await api.POST('/api/v1/employees/{employee_id}/time-entries/', {
         params: {
-          header: { 'Idempotency-Key': crypto.randomUUID() }, 
+          header: { 'Idempotency-Key': idempotencyKey() }, 
           path: { employee_id: employeeId } 
         },
         body: {
@@ -281,7 +281,7 @@ export default function TimeEntriesPage() {
     submit: async (v) => {
       await api.PATCH('/api/v1/time-entries/{id}/', {
         params: {
-          header: { 'Idempotency-Key': crypto.randomUUID() }, 
+          header: { 'Idempotency-Key': idempotencyKey() }, 
           path: { id: String(entry.id) } 
         },
         body: {
@@ -303,7 +303,7 @@ export default function TimeEntriesPage() {
     if (!deleteConfirm) return;
     await api.DELETE('/api/v1/time-entries/{id}/', {
       params: {
-        header: { 'Idempotency-Key': crypto.randomUUID() }, 
+        header: { 'Idempotency-Key': idempotencyKey() }, 
         path: { id: String(entry.id) } 
       },
       body: {

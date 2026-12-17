@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, ApiError } from '@cp-time/api-client';
+import { api, ApiError, idempotencyKey } from '@cp-time/api-client';
 import { useOnline } from '@cp-time/shared/session';
 import { dateLabel, addDays, businessDate } from '@cp-time/shared/dates';
 import {
@@ -206,7 +206,7 @@ export function DayWork({ date }: { date: string }) {
 function DeleteEntry({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   const client = useQueryClient();
   const online = useOnline();
-  const key = useRef(crypto.randomUUID());
+  const key = useRef(idempotencyKey());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   return (
@@ -303,7 +303,7 @@ function CopyDay({ target, onClose }: { target: string; onClose: () => void }) {
               setBusy(true);
               setError(null);
               if (!attempt.current)
-                attempt.current = { key: crypto.randomUUID(), revision: day.data!.revision };
+                attempt.current = { key: idempotencyKey(), revision: day.data!.revision };
               try {
                 requireData(
                   (
