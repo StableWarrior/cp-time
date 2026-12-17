@@ -26,6 +26,7 @@ export function DirectoryPicker({
   optional = false,
   disabled = false,
   error,
+  hideCodes,
 }: {
   kind: keyof typeof paths;
   value: number | null;
@@ -34,6 +35,7 @@ export function DirectoryPicker({
   optional?: boolean;
   disabled?: boolean;
   error?: string;
+  hideCodes?: string[];
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -54,6 +56,10 @@ export function DirectoryPicker({
         (await api.GET(details[kind], { params: { path: { id: String(value!) } }, signal })).data,
       ),
   });
+  const selectedCode = selected.data?.code;
+  useEffect(() => {
+    if (value !== null && selectedCode && hideCodes?.includes(selectedCode)) onChange(null);
+  }, [value, selectedCode, hideCodes, onChange]);
   const query = useQuery({
     queryKey: [...employeeKey, 'directory', kind, debounced, page],
     enabled: open,
@@ -136,7 +142,7 @@ export function DirectoryPicker({
                 {query.data.results.length === 0 && (
                   <p className="muted">Ничего не найдено. Уточните поиск.</p>
                 )}
-                {query.data.results.map((item) => (
+                {query.data.results.filter((item) => !hideCodes?.includes(item.code)).map((item) => (
                   <Button key={item.id} variant="ghost" onClick={() => choose(item.id)}>
                     <span>
                       {item.name}

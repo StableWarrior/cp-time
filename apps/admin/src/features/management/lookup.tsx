@@ -23,7 +23,7 @@ export type LookupKind =
   | 'concessionaires';
 import type { PaginatedResults, CatalogOption, EmployeeOption } from '../../types';
 
-export type Option = { id: number; name: string };
+export type Option = { id: number; name: string; code?: string };
 
 export function Lookup({
   kind,
@@ -35,6 +35,7 @@ export function Lookup({
   unlinked,
   sheetId,
   id,
+  hideCodes,
 }: {
   kind: LookupKind;
   title: string;
@@ -45,6 +46,7 @@ export function Lookup({
   unlinked?: boolean;
   sheetId?: number;
   id?: string;
+  hideCodes?: string[];
 }) {
   const user = useUser();
   const generated = useId();
@@ -158,7 +160,7 @@ export function Lookup({
         ...paginated,
         results: (paginated.results ?? []).map((r) => {
           const c = r as CatalogOption;
-          return { id: c.id, name: `${c.name} · ${c.code}` };
+          return { id: c.id, name: `${c.name} · ${c.code}`, code: c.code };
         }),
       };
     },
@@ -227,7 +229,9 @@ export function Lookup({
           ) : (
             <>
               <div className="management-options">
-                {query.data.results.map((option: Option) => (
+                {query.data.results
+                  .filter((option: Option) => !option.code || !hideCodes?.includes(option.code))
+                  .map((option: Option) => (
                   <Button
                     key={option.id}
                     variant="ghost"
@@ -239,7 +243,7 @@ export function Lookup({
                     {option.name}
                   </Button>
                 ))}
-                {query.data.results.length === 0 && (
+                {query.data.results.filter((option: Option) => !option.code || !hideCodes?.includes(option.code)).length === 0 && (
                   <p className="muted">Подходящих записей нет.</p>
                 )}
               </div>

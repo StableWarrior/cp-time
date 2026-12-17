@@ -10,6 +10,11 @@ export function businessDate() {
     .map((type) => parts.find((part) => part.type === type)?.value)
     .join('-');
 }
+export function isWeekend(value: string) {
+  if (!value) return false;
+  const day = new Date(`${value}T12:00:00Z`).getUTCDay();
+  return day === 0 || day === 6;
+}
 export function addDays(value: string, amount: number) {
   const date = new Date(`${value}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + amount);

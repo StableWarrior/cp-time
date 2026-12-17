@@ -42,6 +42,7 @@ export type FormField = {
   lookup?: LookupKind;
   unlinked?: boolean;
   sheetId?: number;
+  hideCodes?: (values: Values) => string[];
   show?: (values: Values) => boolean;
 };
 export type FormSpec = {
@@ -115,6 +116,15 @@ export function FormDialog({
     window.addEventListener('beforeunload', leave);
     return () => window.removeEventListener('beforeunload', leave);
   }, [dirty]);
+  useEffect(() => {
+    for (const f of spec.fields) {
+      if (!f.hideCodes) continue;
+      const code = values[`${f.name}_code`];
+      if (code && f.hideCodes(values).includes(code)) {
+        setValues((v) => ({ ...v, [f.name]: '', [`${f.name}_label`]: '', [`${f.name}_code`]: '' }));
+      }
+    }
+  }, [values, spec.fields]);
   const refresh = async () => {
     await client.invalidateQueries();
     onSuccess?.();
@@ -234,9 +244,11 @@ export function FormDialog({
                         disabled={busy}
                         {...(f.unlinked ? { unlinked: true } : {})}
                         {...(f.sheetId ? { sheetId: f.sheetId } : {})}
+                        {...(f.hideCodes ? { hideCodes: f.hideCodes(values) } : {})}
                         onChange={(option) => {
                           change(f.name, option ? String(option.id) : '');
                           change(`${f.name}_label`, option?.name || '');
+                          change(`${f.name}_code`, option?.code || '');
                         }}
                       />
                     ) : f.type === 'select' ? (
