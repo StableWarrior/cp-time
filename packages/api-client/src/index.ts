@@ -4,6 +4,7 @@ import type { paths, components } from './schema';
 export type { paths, components } from './schema';
 export type User = components['schemas']['User'];
 const nanoid = customAlphabet('1234567890abcdef', 32);
+export const idempotencyKey = () => nanoid();
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -39,7 +40,7 @@ api.use({
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
       request.headers.set('X-CSRFToken', await csrf());
       if (!request.headers.has('Idempotency-Key')) {
-        request.headers.set('Idempotency-Key', nanoid());
+        request.headers.set('Idempotency-Key', idempotencyKey());
       }
     }
     return request;

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api, type components } from '@cp-time/api-client';
+import { api, idempotencyKey, type components } from '@cp-time/api-client';
 import {
   Badge,
   Button,
@@ -14,6 +14,7 @@ import {
 import { Trash2 } from 'lucide-react';
 import { FormDialog, reasonField, type FormSpec } from './form-dialog';
 import { type LookupKind } from './lookup';
+import { isWeekend } from '@cp-time/shared/dates';
 import { useUser } from '../../components/providers';
 import { QueryError } from '../../components/api-error';
 import type { PaginatedResults, EmployeeOption } from '../../types';
@@ -34,6 +35,8 @@ const SOURCE_LABELS: Record<Entry['source'], string> = {
   manual: 'Самостоятельно',
   manager: 'За сотрудника',
 };
+
+const WEEKEND_RATE_CODE = 'WEEKEND_HOLIDAY';
 
 const formatDateTime = (value: string) =>
   new Intl.DateTimeFormat('ru-RU', {
@@ -182,6 +185,7 @@ export default function TimeEntriesPage() {
         type: 'lookup',
         lookup: 'rate-types' as LookupKind,
         required: true,
+        hideCodes: (v) => (isWeekend(v.work_date || '') ? [] : [WEEKEND_RATE_CODE]),
       },
       {
         name: 'service_id',
@@ -210,7 +214,7 @@ export default function TimeEntriesPage() {
       const employeeId = Number(v.employee_id);
       await api.POST('/api/v1/employees/{employee_id}/time-entries/', {
         params: {
-          header: { 'Idempotency-Key': crypto.randomUUID() }, 
+          header: { 'Idempotency-Key': idempotencyKey() }, 
           path: { employee_id: employeeId } 
         },
         body: {
@@ -234,6 +238,7 @@ export default function TimeEntriesPage() {
       work_date: entry.work_date,
       work_type_id: String(entry.work_type_id),
       rate_type_id: String(entry.rate_type_id),
+      rate_type_id_code: (entry.labels as EntryLabels)?.rate_type_code || '',
       service_id: entry.service_id ? String(entry.service_id) : '',
       concessionaire_id: entry.concessionaire_id ? String(entry.concessionaire_id) : '',
       hours: String(entry.duration_minutes / 60),
@@ -254,6 +259,7 @@ export default function TimeEntriesPage() {
         type: 'lookup',
         lookup: 'rate-types' as LookupKind,
         required: true,
+        hideCodes: (v) => (isWeekend(v.work_date || '') ? [] : [WEEKEND_RATE_CODE]),
       },
       {
         name: 'service_id',
@@ -281,7 +287,7 @@ export default function TimeEntriesPage() {
     submit: async (v) => {
       await api.PATCH('/api/v1/time-entries/{id}/', {
         params: {
-          header: { 'Idempotency-Key': crypto.randomUUID() }, 
+          header: { 'Idempotency-Key': idempotencyKey() }, 
           path: { id: String(entry.id) } 
         },
         body: {
@@ -303,7 +309,7 @@ export default function TimeEntriesPage() {
     if (!deleteConfirm) return;
     await api.DELETE('/api/v1/time-entries/{id}/', {
       params: {
-        header: { 'Idempotency-Key': crypto.randomUUID() }, 
+        header: { 'Idempotency-Key': idempotencyKey() }, 
         path: { id: String(entry.id) } 
       },
       body: {

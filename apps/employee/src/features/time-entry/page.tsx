@@ -4,9 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { api, ApiError } from '@cp-time/api-client';
+import { api, ApiError, idempotencyKey } from '@cp-time/api-client';
 import { useOnline, useUser } from '@cp-time/shared/session';
-import { businessDate, isISODate } from '@cp-time/shared/dates';
+import { businessDate, isISODate, isWeekend } from '@cp-time/shared/dates';
 import { Button, DatePicker, Dialog, DurationInput, Field, Textarea, toast } from '@cp-time/ui';
 import { Save } from 'lucide-react';
 import { Back, Loading, PageHeading, QueryError } from '../../components/common';
@@ -19,6 +19,9 @@ import {
   type Entry,
 } from '../../lib/data';
 import { DirectoryPicker } from './directory-picker';
+
+const NO_CODES: string[] = [];
+const WEEKDAY_HIDDEN = ['WEEKEND_HOLIDAY'];
 
 const schema = z.object({
   work_date: z.iso.date('Укажите дату'),
@@ -150,7 +153,7 @@ function Editor({ initial, date }: { initial: Entry | null; date: string }) {
       return;
     }
     setError(null);
-    attempt.current ??= crypto.randomUUID();
+    attempt.current ??= idempotencyKey();
     try {
       if (base)
         await api.PATCH('/api/v1/time-entries/{id}/', {
@@ -270,6 +273,7 @@ function Editor({ initial, date }: { initial: Entry | null; date: string }) {
                 value={field.value || null}
                 onChange={(value) => field.onChange(value ?? 0)}
                 disabled={frozen}
+                hideCodes={isWeekend(currentDate) ? NO_CODES : WEEKDAY_HIDDEN}
                 {...(errors.rate_type_id?.message ? { error: errors.rate_type_id.message } : {})}
               />
             )}
