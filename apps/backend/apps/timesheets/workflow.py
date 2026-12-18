@@ -17,7 +17,13 @@ from common.errors import Conflict
 from common.mutations import locked
 
 from .models import PeriodClosure, PeriodReopening, ReportingPeriod, Timesheet
-from .permissions import can_reopen, eligible_approver, require_approver, require_period_operator
+from .permissions import (
+    can_direct_approve,
+    can_reopen,
+    eligible_approver,
+    require_approver,
+    require_period_operator,
+)
 from .selectors import expected_employees, visible_timesheets
 from .serializers import PeriodSerializer, TimesheetSerializer
 
@@ -177,6 +183,23 @@ def apply_transition(sheet, *, actor, action, reason, approver_id=None, correlat
         sheet.submitted_by, sheet.submitted_at = actor, timezone.now()
         sheet.approved_by, sheet.approved_at, sheet.return_reason = None, None, ""
         payload = {"input_hash": digest}
+    elif action == "APPROVED_DIRECT":
+        if state not in {Timesheet.Status.DRAFT, Timesheet.Status.RETURNED}:
+            raise Conflict("Табель уже отправлен или согласован.")
+        if not sheet.employee.is_active or not sheet.employee.person.is_active:
+            raise Conflict("Сотрудник архивирован.")
+        if not can_direct_approve(actor, sheet):
+            raise PermissionDenied("Нет права согласовать этот табель.")
+        source, digest = sheet_content(sheet)
+        if not source["entries"]:
+            raise Conflict("Пустой табель согласовать нельзя.", code="empty_timesheet")
+        sheet.approver = actor
+        sheet.status = Timesheet.Status.APPROVED
+        sheet.approved_by, sheet.approved_at, sheet.return_reason = actor, timezone.now(), ""
+        payload = {"input_hash": digest, "direct": True}
+        if sheet.employee.user_id == actor.pk:
+            payload["self"] = True
+        action = "APPROVED"
     elif action == "APPROVED":
         require_approver(actor, sheet)
         if state != Timesheet.Status.PENDING_APPROVAL:

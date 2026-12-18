@@ -246,6 +246,11 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
     def approve(self, request, pk=None):
         return self.sheet_action(request, pk, "APPROVED", TransitionSerializer)
 
+    @extend_schema(request=TransitionSerializer, responses={200: TimesheetSerializer, **ERRORS})
+    @action(detail=True, methods=["post"], url_path="approve-direct")
+    def approve_direct(self, request, pk=None):
+        return self.sheet_action(request, pk, "APPROVED_DIRECT", TransitionSerializer)
+
     @extend_schema(request=RevisionSerializer, responses={200: TimesheetSerializer, **ERRORS})
     @action(detail=True, methods=["post"], url_path="return")
     def return_sheet(self, request, pk=None):

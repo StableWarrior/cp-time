@@ -50,6 +50,7 @@ type DepartmentGroup = {
 export default function TimesheetsPage() {
   const user = useUser();
   const isAdmin = user.roles.includes('ADMIN');
+  const canApprove = isAdmin || user.roles.includes('MANAGER');
   const [activeTab, setActiveTab] = useState('employees');
   const [form, setForm] = useState<FormSpec | null>(null);
   const [search, setSearch] = useState('');
@@ -118,51 +119,39 @@ export default function TimesheetsPage() {
       cell: ({ row }) => <StatusBadge status={row.original.status} />,
     },
     { accessorKey: 'revision', header: 'Версия', meta: { numeric: true } },
-    ...(isAdmin
+    ...(canApprove
       ? [
           {
-            id: 'approver',
-            header: 'Согласующий',
-            cell: ({ row }: { row: { original: Sheet } }) => (
-              <div className="stack">
-                <span>{row.original.approver_id ? 'Назначен' : 'Не назначен'}</span>
-                {['DRAFT', 'RETURNED', 'PENDING_APPROVAL'].includes(row.original.status) && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      const sheet = row.original;
-                      setForm({
-                        title: 'Назначить согласующего',
-                        description: `${sheet.employee_name} · ${monthLabel(sheet.month)}`,
-                        fields: [
-                          {
-                            name: 'approver_id',
-                            label: 'Согласующий',
-                            type: 'lookup',
-                            lookup: 'approvers',
-                            sheetId: sheet.id,
-                            required: true,
+            id: 'approve',
+            header: 'Согласование',
+            cell: ({ row }: { row: { original: Sheet } }) => {
+              const sheet = row.original;
+              if (!['DRAFT', 'RETURNED'].includes(sheet.status)) return '—';
+              return (
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    setForm({
+                      title: 'Согласовать табель',
+                      description: `${sheet.employee_name} · ${monthLabel(sheet.month)}. После согласования записи нельзя править.`,
+                      fields: [reasonField],
+                      submitLabel: 'Согласовать',
+                      submit: async (v) => {
+                        await api.POST('/api/v1/timesheets/{id}/approve-direct/', {
+                          params: { path: { id: String(sheet.id) } },
+                          body: {
+                            expected_revision: sheet.revision,
+                            reason: v.reason || 'Согласовано без отправки сотрудником',
                           },
-                          reasonField,
-                        ],
-                        submit: async (v) => {
-                          await api.POST('/api/v1/timesheets/{id}/assign-and-submit/', {
-                            params: { path: { id: String(sheet.id) } },
-                            body: {
-                              approver_id: Number(v.approver_id),
-                              expected_revision: sheet.revision,
-                              reason: v.reason || 'Новая операция',
-                            },
-                          });
-                        },
-                      });
-                    }}
-                  >
-                    Назначить
-                  </Button>
-                )}
-              </div>
-            ),
+                        });
+                      },
+                    })
+                  }
+                >
+                  Согласовать
+                </Button>
+              );
+            },
           },
         ]
       : []),
