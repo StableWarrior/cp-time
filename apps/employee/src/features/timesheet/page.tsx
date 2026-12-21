@@ -89,6 +89,7 @@ export function Component() {
           )}
         </>
       )}
+      {/* TODO: вернуть блок отправки на согласование (Если нужен)
       {editable && (
         <section className="card stack">
           <h2>Готово к согласованию?</h2>
@@ -109,6 +110,7 @@ export function Component() {
           </Button>
         </section>
       )}
+      */}
       <BottomSheet
         title={day ? dateLabel(day) : 'Записи дня'}
         open={!!day}
