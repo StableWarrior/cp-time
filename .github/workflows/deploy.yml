@@ -9,26 +9,16 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 30
     steps:
-      - name: Deploy to server
-        env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER }}
-          SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
-          DEPLOY_DIR: ${{ secrets.DEPLOY_DIR}}
+      - name: Deploy locally on server
+        working-directory: ${{ secrets.DEPLOY_DIR }}
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y sshpass
-
-          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no \
-            "$SSH_USER@$SSH_HOST" <<ENDSSH
-            set -euo pipefail
-            cd "$DEPLOY_DIR"
-            echo "==> Stopping containers..."
-            docker compose down
-            echo "==> Pulling latest..."
-            git pull origin main
-            echo "==> Rebuilding and restarting containers..."
-            docker compose up -d --build --wait
-          ENDSSH
+          set -euo pipefail
+          echo "==> Pulling latest..."
+          git pull origin main
+          echo "==> Rebuilding and restarting containers..."
+          docker compose up -d --build --wait
+          echo "==> Cleaning up old images..."
+          docker image prune -f
