@@ -91,6 +91,7 @@ export default function TimesheetsPage() {
           {
             id: 'approve',
             header: 'Согласование',
+            meta: { rightAlign: true },
             cell: ({ row }: { row: { original: Sheet } }) => {
               const sheet = row.original;
               if (!['DRAFT', 'RETURNED'].includes(sheet.status)) return '—';
