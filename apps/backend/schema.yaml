@@ -4716,6 +4716,63 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/v1/timesheets/{id}/approve-direct/:
+    post:
+      operationId: timesheets_approve_direct_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - timesheets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Transition'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timesheet'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/v1/timesheets/{id}/approvers/:
     get:
       operationId: timesheets_approvers_list
@@ -4752,6 +4809,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedApproverOptionList'
+          description: ''
+  /api/v1/timesheets/{id}/assign-and-submit/:
+    post:
+      operationId: timesheets_assign_and_submit_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - timesheets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignAndSubmit'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timesheet'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
           description: ''
   /api/v1/timesheets/{id}/history/:
     get:
@@ -5221,67 +5335,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
-  /api/v1/timesheets/{id}/assign-and-submit/:
-    post:
-      operationId: timesheets_assign_and_submit_create
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          pattern: ^\d+$
-        required: true
-      tags:
-      - timesheets
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AssignAndSubmit'
-        required: true
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Timesheet'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: ''
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: ''
   /api/v1/timesheets/bulk-assign-and-submit/:
     post:
       operationId: timesheets_bulk_assign_and_submit_create
       parameters:
+      - in: query
+        name: assigned_to_me
+        schema:
+          type: boolean
+      - in: query
+        name: employee_id
+        schema:
+          type: integer
+      - in: query
+        name: month
+        schema:
+          type: string
+          format: date
       - name: page
         required: false
         in: query
@@ -5294,6 +5364,32 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: period_id
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - APPROVED
+          - CLOSED
+          - DRAFT
+          - PENDING_APPROVAL
+          - RETURNED
+        description: |-
+          * `DRAFT` - Черновик
+          * `PENDING_APPROVAL` - На согласовании
+          * `RETURNED` - Возвращён
+          * `APPROVED` - Согласован
+          * `CLOSED` - Закрыт
       tags:
       - timesheets
       requestBody:
@@ -5309,9 +5405,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Timesheet'
+                $ref: '#/components/schemas/PaginatedTimesheetList'
           description: ''
         '400':
           content:
@@ -5319,29 +5413,97 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
-        '403':
+  /api/v1/timesheets/bulk-set-approver/:
+    post:
+      operationId: timesheets_bulk_set_approver_create
+      parameters:
+      - in: query
+        name: assigned_to_me
+        schema:
+          type: boolean
+      - in: query
+        name: employee_id
+        schema:
+          type: integer
+      - in: query
+        name: month
+        schema:
+          type: string
+          format: date
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: period_id
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - APPROVED
+          - CLOSED
+          - DRAFT
+          - PENDING_APPROVAL
+          - RETURNED
+        description: |-
+          * `DRAFT` - Черновик
+          * `PENDING_APPROVAL` - На согласовании
+          * `RETURNED` - Возвращён
+          * `APPROVED` - Согласован
+          * `CLOSED` - Закрыт
+      tags:
+      - timesheets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkApproverAssign'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTimesheetList'
+          description: ''
+        '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
-        '404':
+  /api/v1/timesheets/by-department/:
+    get:
+      operationId: timesheets_by_department_retrieve
+      tags:
+      - timesheets
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-          description: ''
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Timesheet'
           description: ''
   /api/v1/users/:
     get:
@@ -6210,6 +6372,24 @@ components:
       required:
       - id
       - name
+    AssignAndSubmit:
+      type: object
+      description: Reject unknown input instead of silently accepting privilege/ownership
+        fields.
+      properties:
+        expected_revision:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          default: Назначение и отправка на согласование
+          maxLength: 500
+        approver_id:
+          type: integer
+          minimum: 1
+      required:
+      - approver_id
+      - expected_revision
     AssignApprover:
       type: object
       description: Reject unknown input instead of silently accepting privilege/ownership
@@ -6228,45 +6408,6 @@ components:
       - approver_id
       - expected_revision
       - reason
-    AssignAndSubmit:
-      type: object
-      description: Reject unknown input instead of silently accepting privilege/ownership
-        fields.
-      properties:
-        expected_revision:
-          type: integer
-          minimum: 1
-        reason:
-          type: string
-          maxLength: 500
-        approver_id:
-          type: integer
-          minimum: 1
-      required:
-      - approver_id
-      - expected_revision
-      - reason
-    BulkApproverAssign:
-      type: object
-      description: Reject unknown input instead of silently accepting privilege/ownership
-        fields.
-      properties:
-        department_id:
-          type: integer
-          minimum: 1
-        month:
-          type: string
-          format: date
-        approver_id:
-          type: integer
-          minimum: 1
-        reason:
-          type: string
-          maxLength: 500
-      required:
-      - approver_id
-      - department_id
-      - month
     Assignment:
       type: object
       properties:
@@ -6422,6 +6563,28 @@ components:
       required:
       - expected_revision
       - id
+    BulkApproverAssign:
+      type: object
+      description: Reject unknown input instead of silently accepting privilege/ownership
+        fields.
+      properties:
+        department_id:
+          type: integer
+          minimum: 1
+        month:
+          type: string
+          format: date
+        approver_id:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          default: Массовое назначение согласующего
+          maxLength: 500
+      required:
+      - approver_id
+      - department_id
+      - month
     BulkDelete:
       type: object
       description: Reject unknown input instead of silently accepting privilege/ownership
@@ -6727,7 +6890,6 @@ components:
           type: string
           maxLength: 100
       required:
-      - code
       - name
       - reason
     ConcessionaireUpdate:
@@ -8451,7 +8613,6 @@ components:
           type: string
           maxLength: 500
       required:
-      - code
       - name
       - reason
     PositionUpdate:
@@ -9216,7 +9377,6 @@ components:
           type: string
           maxLength: 100
       required:
-      - code
       - name
       - reason
     ServiceUpdate:
@@ -9840,7 +10000,6 @@ components:
           maximum: 1440
           minimum: 1
       required:
-      - code
       - name
       - reason
     WorkScheduleUpdate:
@@ -9926,7 +10085,6 @@ components:
           type: string
           maxLength: 500
       required:
-      - code
       - name
       - reason
     WorkTypeUpdate:

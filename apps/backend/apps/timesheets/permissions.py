@@ -37,6 +37,13 @@ def eligible_approver(actor, sheet):
     )
 
 
+def can_direct_approve(actor, sheet):
+    # Прямое согласование без отправки: руководитель может согласовать и свой табель.
+    if sheet.employee.user_id == actor.pk:
+        return Role.MANAGER in roles_for(actor)
+    return eligible_approver(actor, sheet)
+
+
 def require_approver(actor, sheet):
     if sheet.approver_id != actor.pk or not eligible_approver(actor, sheet):
         raise PermissionDenied("Требуется назначенный согласующий; самосогласование запрещено.")

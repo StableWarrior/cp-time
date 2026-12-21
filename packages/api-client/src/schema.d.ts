@@ -1156,6 +1156,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/timesheets/{id}/approve-direct/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["timesheets_approve_direct_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/timesheets/{id}/approvers/": {
         parameters: {
             query?: never;
@@ -1166,6 +1182,22 @@ export interface paths {
         get: operations["timesheets_approvers_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets/{id}/assign-and-submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["timesheets_assign_and_submit_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1284,22 +1316,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/timesheets/{id}/assign-and-submit/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["timesheets_assign_and_submit_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/timesheets/bulk-assign-and-submit/": {
         parameters: {
             query?: never;
@@ -1310,6 +1326,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["timesheets_bulk_assign_and_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets/bulk-set-approver/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["timesheets_bulk_set_approver_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets/by-department/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timesheets_by_department_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1542,24 +1590,17 @@ export interface components {
             name: string;
         };
         /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
+        AssignAndSubmit: {
+            expected_revision: number;
+            /** @default Назначение и отправка на согласование */
+            reason: string;
+            approver_id: number;
+        };
+        /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
         AssignApprover: {
             expected_revision: number;
             reason: string;
             approver_id: number;
-        };
-        /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
-        AssignAndSubmit: {
-            expected_revision: number;
-            reason: string;
-            approver_id: number;
-        };
-        /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
-        BulkApproverAssign: {
-            department_id: number;
-            /** Format: date */
-            month: string;
-            approver_id: number;
-            reason?: string;
         };
         Assignment: {
             department_id: number;
@@ -1611,6 +1652,15 @@ export interface components {
         BulkApprovalItem: {
             id: number;
             expected_revision: number;
+        };
+        /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
+        BulkApproverAssign: {
+            department_id: number;
+            /** Format: date */
+            month: string;
+            approver_id: number;
+            /** @default Массовое назначение согласующего */
+            reason: string;
         };
         /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
         BulkDelete: {
@@ -1719,7 +1769,7 @@ export interface components {
         };
         /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
         ConcessionaireCreate: {
-            code: string;
+            code?: string;
             name: string;
             description?: string;
             reason: string;
@@ -2462,7 +2512,7 @@ export interface components {
         };
         /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
         PositionCreate: {
-            code: string;
+            code?: string;
             name: string;
             description?: string;
             reason: string;
@@ -2739,7 +2789,7 @@ export interface components {
         };
         /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
         ServiceCreate: {
-            code: string;
+            code?: string;
             name: string;
             description?: string;
             reason: string;
@@ -2968,7 +3018,7 @@ export interface components {
         };
         /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
         WorkScheduleCreate: {
-            code: string;
+            code?: string;
             name: string;
             description?: string;
             reason: string;
@@ -2998,7 +3048,7 @@ export interface components {
         };
         /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
         WorkTypeCreate: {
-            code: string;
+            code?: string;
             name: string;
             description?: string;
             reason: string;
@@ -7966,6 +8016,71 @@ export interface operations {
             };
         };
     };
+    timesheets_approve_direct_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Transition"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     timesheets_approvers_list: {
         parameters: {
             query?: {
@@ -7989,6 +8104,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedApproverOptionList"];
+                };
+            };
+        };
+    };
+    timesheets_assign_and_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignAndSubmit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
@@ -8411,78 +8591,27 @@ export interface operations {
             };
         };
     };
-    timesheets_assign_and_submit_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssignAndSubmit"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Timesheet"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
     timesheets_bulk_assign_and_submit_create: {
         parameters: {
             query?: {
+                assigned_to_me?: boolean;
+                employee_id?: number;
+                month?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                period_id?: number;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `DRAFT` - Черновик
+                 *     * `PENDING_APPROVAL` - На согласовании
+                 *     * `RETURNED` - Возвращён
+                 *     * `APPROVED` - Согласован
+                 *     * `CLOSED` - Закрыт
+                 */
+                status?: "APPROVED" | "CLOSED" | "DRAFT" | "PENDING_APPROVAL" | "RETURNED";
             };
             header?: never;
             path?: never;
@@ -8499,7 +8628,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Timesheet"][];
+                    "application/json": components["schemas"]["PaginatedTimesheetList"];
                 };
             };
             400: {
@@ -8510,7 +8639,49 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            403: {
+        };
+    };
+    timesheets_bulk_set_approver_create: {
+        parameters: {
+            query?: {
+                assigned_to_me?: boolean;
+                employee_id?: number;
+                month?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                period_id?: number;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `DRAFT` - Черновик
+                 *     * `PENDING_APPROVAL` - На согласовании
+                 *     * `RETURNED` - Возвращён
+                 *     * `APPROVED` - Согласован
+                 *     * `CLOSED` - Закрыт
+                 */
+                status?: "APPROVED" | "CLOSED" | "DRAFT" | "PENDING_APPROVAL" | "RETURNED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkApproverAssign"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTimesheetList"];
+                };
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8518,28 +8689,23 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            404: {
+        };
+    };
+    timesheets_by_department_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
+                    "application/json": components["schemas"]["Timesheet"];
                 };
             };
         };

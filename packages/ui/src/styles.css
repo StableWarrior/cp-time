@@ -750,6 +750,10 @@ svg {
   font-variant-numeric: tabular-nums;
 }
 
+.ui-right-cell {
+  text-align: right;
+}
+
 .ui-theme-choice {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

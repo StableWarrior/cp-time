@@ -26,11 +26,13 @@ export const roleLabels = {
   ADMIN: 'Администратор',
 } as const;
 type Role = keyof typeof roleLabels;
-const roleFields: FormField[] = Object.entries(roleLabels).map(([role, label]) => ({
-  name: `role_${role}`,
-  label,
-  type: 'checkbox',
-}));
+const roleFields: FormField[] = Object.entries(roleLabels)
+  .filter(([role]) => role !== 'ACCOUNTANT')
+  .map(([role, label]) => ({
+    name: `role_${role}`,
+    label,
+    type: 'checkbox',
+  }));
 const chosenRoles = (v: Values) =>
   (Object.keys(roleLabels) as Role[]).filter((role) => v[`role_${role}`] === 'true');
 export function UsersPage() {

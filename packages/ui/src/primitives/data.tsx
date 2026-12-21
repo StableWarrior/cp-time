@@ -18,6 +18,7 @@ declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface ColumnMeta<TData extends RowData, TValue> {
     numeric?: boolean;
+    rightAlign?: boolean;
   }
 }
 export function DataTable<T>({
@@ -72,7 +73,7 @@ export function DataTable<T>({
                 <th
                   scope="col"
                   key={header.id}
-                  className={header.column.columnDef.meta?.numeric ? 'ui-numeric-cell' : undefined}
+                  className={`${header.column.columnDef.meta?.numeric ? 'ui-numeric-cell' : ''} ${header.column.columnDef.meta?.rightAlign ? 'ui-right-cell' : ''}`.trim() || undefined}
                 >
                   {header.isPlaceholder
                     ? null
@@ -88,7 +89,7 @@ export function DataTable<T>({
               {row.getVisibleCells().map((cell) => (
                 <td
                   key={cell.id}
-                  className={cell.column.columnDef.meta?.numeric ? 'ui-numeric-cell' : undefined}
+                  className={`${cell.column.columnDef.meta?.numeric ? 'ui-numeric-cell' : ''} ${cell.column.columnDef.meta?.rightAlign ? 'ui-right-cell' : ''}`.trim() || undefined}
                 >
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
