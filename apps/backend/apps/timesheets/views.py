@@ -273,6 +273,23 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
         )
         return Response(TimesheetSerializer(sheets, many=True).data)
 
+    @extend_schema(
+        request=BulkApprovalSerializer, responses={200: TimesheetSerializer(many=True), **ERRORS}
+    )
+    @action(detail=False, methods=["post"], url_path="bulk-approve-direct")
+    def bulk_approve_direct(self, request):
+        serializer = BulkApprovalSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        sheets = workflow.transition(
+            actor=request.user,
+            requests=data["items"],
+            action="APPROVED_DIRECT",
+            reason=data["reason"],
+            correlation_id=request.correlation_id,
+        )
+        return Response(TimesheetSerializer(sheets, many=True).data)
+
     @extend_schema(responses=DecisionSerializer(many=True))
     @action(detail=True, methods=["get"])
     def history(self, request, pk=None):
