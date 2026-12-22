@@ -5335,6 +5335,108 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/v1/timesheets/bulk-approve-direct/:
+    post:
+      operationId: timesheets_bulk_approve_direct_create
+      parameters:
+      - in: query
+        name: assigned_to_me
+        schema:
+          type: boolean
+      - in: query
+        name: employee_id
+        schema:
+          type: integer
+      - in: query
+        name: month
+        schema:
+          type: string
+          format: date
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: period_id
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - APPROVED
+          - CLOSED
+          - DRAFT
+          - PENDING_APPROVAL
+          - RETURNED
+        description: |-
+          * `DRAFT` - Черновик
+          * `PENDING_APPROVAL` - На согласовании
+          * `RETURNED` - Возвращён
+          * `APPROVED` - Согласован
+          * `CLOSED` - Закрыт
+      tags:
+      - timesheets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkApproval'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTimesheetList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/v1/timesheets/bulk-assign-and-submit/:
     post:
       operationId: timesheets_bulk_assign_and_submit_create

@@ -3,10 +3,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { api, type components } from '@cp-time/api-client';
+import { CheckCheck, X } from 'lucide-react';
 import {
   Avatar,
   Badge,
   Button,
+  Checkbox,
   DataTable,
   Input,
   Pagination,
@@ -20,6 +22,9 @@ import { monthLabel, useDebounce } from '../../../lib/queries';
 import { FormDialog, reasonField, type FormSpec } from '../../../features/management/form-dialog';
 import { ReviewDrawer } from '../../../features/approvals/review-drawer';
 type Sheet = components['schemas']['Timesheet'];
+
+const APPROVABLE = ['DRAFT', 'RETURNED'];
+
 const statuses = [
   { value: 'all', label: 'Все статусы' },
   { value: 'DRAFT', label: 'Черновик' },
@@ -40,6 +45,7 @@ export default function TimesheetsPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('all');
   const [selected, setSelected] = useState<Sheet | null>(null);
+  const [checked, setChecked] = useState<Sheet[]>([]);
 
   const query = useQuery({
     queryKey: [user.id, 'timesheets', page, status, debounced, month],
@@ -61,7 +67,43 @@ export default function TimesheetsPage() {
     },
   });
 
+  const rows = query.data?.results ?? [];
+  const eligible = rows.filter((row) => APPROVABLE.includes(row.status));
+  const picked = checked.filter((item) =>
+    eligible.some((row) => row.id === item.id && row.revision === item.revision),
+  );
+  const allPicked = eligible.length > 0 && picked.length === eligible.length;
+
   const columns: ColumnDef<Sheet>[] = [
+    ...(canApprove
+      ? [
+          {
+            id: 'select',
+            header: () => (
+              <Checkbox
+                aria-label="Выбрать все доступные табели на странице"
+                disabled={query.isFetching || !eligible.length}
+                checked={allPicked ? true : picked.length ? 'indeterminate' : false}
+                onCheckedChange={(value) => setChecked(value === true ? eligible : [])}
+              />
+            ),
+            cell: ({ row }: { row: { original: Sheet } }) => (
+              <Checkbox
+                aria-label={`Выбрать табель ${row.original.personnel_number}`}
+                disabled={query.isFetching || !APPROVABLE.includes(row.original.status)}
+                checked={picked.some((item) => item.id === row.original.id)}
+                onCheckedChange={(value) =>
+                  setChecked((previous) =>
+                    value === true
+                      ? [...previous.filter((item) => item.id !== row.original.id), row.original]
+                      : previous.filter((item) => item.id !== row.original.id),
+                  )
+                }
+              />
+            ),
+          },
+        ]
+      : []),
     {
       id: 'employee',
       header: 'Сотрудник',
@@ -86,43 +128,6 @@ export default function TimesheetsPage() {
       cell: ({ row }) => <StatusBadge status={row.original.status} />,
     },
     { accessorKey: 'revision', header: 'Версия', meta: { numeric: true } },
-    ...(canApprove
-      ? [
-          {
-            id: 'approve',
-            header: 'Согласование',
-            meta: { rightAlign: true },
-            cell: ({ row }: { row: { original: Sheet } }) => {
-              const sheet = row.original;
-              if (!['DRAFT', 'RETURNED'].includes(sheet.status)) return '—';
-              return (
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    setForm({
-                      title: 'Согласовать табель',
-                      description: `${sheet.employee_name} · ${monthLabel(sheet.month)}. После согласования записи нельзя править.`,
-                      fields: [reasonField],
-                      submitLabel: 'Согласовать',
-                      submit: async (v) => {
-                        await api.POST('/api/v1/timesheets/{id}/approve-direct/', {
-                          params: { path: { id: String(sheet.id) } },
-                          body: {
-                            expected_revision: sheet.revision,
-                            reason: v.reason || 'Согласовано без отправки сотрудником',
-                          },
-                        });
-                      },
-                    })
-                  }
-                >
-                  Согласовать
-                </Button>
-              );
-            },
-          },
-        ]
-      : []),
   ];
 
   return (
@@ -182,7 +187,7 @@ export default function TimesheetsPage() {
         ) : (
           <>
             <DataTable
-              data={query.data?.results ?? []}
+              data={rows}
               columns={columns}
               rowId={(row) => String(row.id)}
               label="Табели сотрудников"
@@ -201,7 +206,48 @@ export default function TimesheetsPage() {
         )}
       </section>
 
-      {form && <FormDialog spec={form} onClose={() => setForm(null)} />}
+      {picked.length > 0 && (
+        <div className="approval-selection" role="region" aria-label="Выбранные табели">
+          <div>
+            <Badge tone="info">Выбрано: {picked.length}</Badge>
+          </div>
+          <div>
+            <Button variant="ghost" onClick={() => setChecked([])}>
+              <X size={16} />
+              Снять выбор
+            </Button>
+            <Button
+              disabled={query.isFetching || !!form}
+              onClick={() =>
+                setForm({
+                  title: 'Согласовать выбранные табели',
+                  description: `Выбрано табелей: ${picked.length}. После согласования записи нельзя править. Если хотя бы один табель согласовать нельзя (например, он пустой), не согласуется ни один.`,
+                  fields: [reasonField],
+                  submitLabel: 'Согласовать выбранные',
+                  submit: async (v) => {
+                    await api.POST('/api/v1/timesheets/bulk-approve-direct/', {
+                      body: {
+                        items: picked.map((item) => ({
+                          id: item.id,
+                          expected_revision: item.revision,
+                        })),
+                        reason: v.reason || 'Согласовано без отправки сотрудником',
+                      },
+                    });
+                  },
+                })
+              }
+            >
+              <CheckCheck size={18} />
+              Согласовать выбранные
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {form && (
+        <FormDialog spec={form} onClose={() => setForm(null)} onSuccess={() => setChecked([])} />
+      )}
       {selected && (
         <ReviewDrawer
           key={selected.id}
