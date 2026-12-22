@@ -4,7 +4,7 @@ import { api } from '@cp-time/api-client';
 import { useOnline } from '@cp-time/shared/session';
 import { dateLabel, monthLabel, isISODate } from '@cp-time/shared/dates';
 import { BottomSheet, Button, Dialog, StatusBadge, toast } from '@cp-time/ui';
-import { Send, LockKeyhole } from 'lucide-react';
+import { LockKeyhole } from 'lucide-react';
 import { Loading, PageHeading, QueryError } from '../../components/common';
 import { decimal, duration, refreshWork, useMonth, usePreview, type Sheet } from '../../lib/data';
 import { DayWork } from '../today/day-work';
@@ -17,7 +17,7 @@ export function Component() {
   const day = isISODate(selected) && selected.startsWith(month.slice(0, 7)) ? selected : null;
   const query = useMonth(month);
   const preview = usePreview(month);
-  const online = useOnline();
+  // const online = useOnline(); // нужно для блока отправки на согласование (см. TODO ниже)
   const [submit, setSubmit] = useState<Sheet | null>(null);
   const sheet = query.data?.sheet;
   const editable =
@@ -89,7 +89,7 @@ export function Component() {
           )}
         </>
       )}
-      {/* TODO: вернуть блок отправки на согласование (Если нужен)
+      {/* TODO: вернуть блок отправки на согласование. Импортировать Send в импортах выше (Если нужно)
       {editable && (
         <section className="card stack">
           <h2>Готово к согласованию?</h2>
