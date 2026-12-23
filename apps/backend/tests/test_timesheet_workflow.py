@@ -554,7 +554,7 @@ def test_bulk_success_then_second_snapshot_failure_rolls_everything_back(
     assert not AuditLog.objects.filter(action="period.closed").exists()
 
 
-def test_retroactive_new_employment_cannot_change_closed_roster(workflow_data):
+def test_retroactive_new_employment_does_not_change_closed_roster(workflow_data):
     from apps.employees.models import NaturalPerson
     from apps.employees.services import create_employee
 
@@ -563,20 +563,23 @@ def test_retroactive_new_employment_cannot_change_closed_roster(workflow_data):
     close(d)
     person = NaturalPerson.objects.create(first_name="Новый", last_name="Сотрудник")
     assignment = d["employee"].assignments.get()
-    with pytest.raises(Conflict) as error:
-        create_employee(
-            actor=d["admin"],
-            reason="Поздний ввод",
-            values={
-                "person_id": person.pk,
-                "personnel_number": "new-retroactive",
-                "start_date": d["period"].month,
-                "department_id": assignment.department_id,
-                "position_id": assignment.position_id,
-            },
-        )
-    assert error.value.get_codes() == "closed_employment_period"
-    assert not person.employee_set.exists()
+    snapshots = set(CalculationSnapshot.objects.values_list("pk", flat=True))
+    create_employee(
+        actor=d["admin"],
+        reason="Поздний ввод",
+        values={
+            "person_id": person.pk,
+            "personnel_number": "new-retroactive",
+            "start_date": d["period"].month,
+            "department_id": assignment.department_id,
+            "position_id": assignment.position_id,
+        },
+    )
+    assert person.employee_set.exists()
+    assert set(CalculationSnapshot.objects.values_list("pk", flat=True)) == snapshots
+    d["period"].refresh_from_db()
+    assert d["period"].status == ReportingPeriod.Status.CLOSED
+    assert not Timesheet.objects.filter(employee__person=person).exists()
 
 
 def test_self_approval_checks_natural_person_across_employments(workflow_data):

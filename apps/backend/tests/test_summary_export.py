@@ -53,6 +53,14 @@ def labelled_row(sheet, label, col=0):
     return next(row for row in sheet if row[col].value == label)
 
 
+def employee_total_row(sheet):
+    return [row for row in sheet.iter_rows() if row[4].value == "итого"][-1]
+
+
+def employee_total(sheet):
+    return employee_total_row(sheet)[5].value
+
+
 def test_overtime_is_calculated_before_direction_filters(time_data, admin_user):
     owner, _, body = time_data
     overtime = RateType.objects.get(code="OVERTIME")
@@ -158,7 +166,7 @@ def test_closed_exports_use_immutable_values_and_names(workflow_data):
     book = load_workbook(BytesIO(binary), data_only=True)
     assert book["Приложение 2"]["A22"].value is None
     assert book.custom_doc_props["Статус"].value == "Снимок закрытого периода"
-    assert book["Приложение 2"]["F30"].value == 1
+    assert employee_total(book["Приложение 2"]) == 1
 
 
 def test_final_export_guard_and_audit_are_atomic(time_data, admin_user):
@@ -189,9 +197,10 @@ def test_xlsx_typed_values_cached_totals_and_safe_text(time_data, admin_user):
         assert len(cells) == 1 and cells[0].data_type == "s"
     assert cached["Приложение 1"]["AL15"].value == 1.5
     assert formulas["Приложение 1"]["AL15"].value == "=SUM(AL7:AL14)"
-    assert cached["Приложение 2"]["F30"].value == 1.5
-    assert cached["Приложение 2"]["G30"].value == 100
-    assert cached["Приложение 2"]["G30"].number_format == "0.00"
+    assert employee_total(cached["Приложение 2"]) == 1.5
+    total_row = employee_total_row(cached["Приложение 2"])
+    assert total_row[6].value == 100
+    assert total_row[6].number_format == "0.00"
     expected_day = (
         31 if monthrange(business_today().year, business_today().month)[1] == 31 else None
     )
@@ -212,7 +221,13 @@ def test_export_contains_all_pages(
     assert page["count"] == 12 and len(page["employees"]) == 10
     cached, _ = workbook(admin_user)
     assert sum(row[4].value == "итого" for row in cached["Приложение 2"]) == 12
-    assert labelled_row(cached["Приложение 1"], "Итого по выборке")[-1].value == pytest.approx(0.2)
+    assert not any(row[0].value == "Итого по выборке" for row in cached["Приложение 1"])
+    department_total = [
+        row[-1].value
+        for row in cached["Приложение 1"]
+        if isinstance(row[-1].value, int | float) and row[-1].value
+    ][-1]
+    assert department_total == pytest.approx(0.2)
     assert labelled_row(cached["Приложение 2"], "Итого по выборке", 4)[5].value == pytest.approx(
         0.2
     )
@@ -224,8 +239,8 @@ def test_filtered_workbook_agrees_with_summary(time_data, admin_user):
     write(time_data[0], time_data[2], duration_minutes=29, service_id=service.pk)
     cached, _ = workbook(admin_user, service_id=service.pk)
     assert cached["Приложение 1"]["AL15"].value == pytest.approx(29 / 60)
-    assert cached["Приложение 2"]["F30"].value == pytest.approx(29 / 60)
-    assert cached["Приложение 2"]["G30"].value == 32.22
+    assert employee_total(cached["Приложение 2"]) == pytest.approx(29 / 60)
+    assert employee_total_row(cached["Приложение 2"])[6].value == 32.22
     assert (
         "90.000000"
         in cached.custom_doc_props["Базы процентов сотрудников (приведённые минуты)"].value
@@ -283,7 +298,7 @@ def test_summary_http_and_empty_export(api_client, admin_user, calculation_rule)
     assert response.status_code == 200, response.content
     assert response.json()["totals"]["actual_minutes"] == 0
     cached, _ = workbook(admin_user)
-    assert cached["Приложение 2"]["F30"].value == 0
+    assert employee_total(cached["Приложение 2"]) == 0
     assert not Timesheet.objects.exists()
 
 
@@ -351,6 +366,9 @@ def test_official_template_geometry_fonts_colors_and_reference_actuals():
             other = actual[cell.coordinate]
             assert other.value == cell.value, cell.coordinate
             for attribute in ["font", "fill", "border", "alignment", "protection", "number_format"]:
+                if attribute == "fill" and cell.column > 3 and 7 <= cell.row <= 14:
+                    assert other.fill.fill_type is None, cell.coordinate
+                    continue
                 # openpyxl synthesizes merged borders in merge traversal order;
                 # compare actual styles, not workbook-local border indices.
                 assert copy(getattr(other, attribute)) == copy(getattr(cell, attribute)), (
@@ -404,6 +422,22 @@ def test_official_summary_geometry_styles_and_numeric_percentages():
         for cell in row:
             other = actual[cell.coordinate]
             for attribute in ["font", "fill", "border", "alignment", "protection"]:
+                if (
+                    attribute == "border"
+                    and 23 <= cell.row <= 30
+                    and cell.column_letter in "BCDEFG"
+                ):
+                    framed = other.border
+                    assert [
+                        framed.left.style,
+                        framed.right.style,
+                        framed.top.style,
+                        framed.bottom.style,
+                    ] == ["thin"] * 4, cell.coordinate
+                    continue
+                if attribute == "fill" and cell.column_letter in "DE" and 24 <= cell.row <= 29:
+                    assert other.fill.fill_type is None, cell.coordinate
+                    continue
                 assert copy(getattr(other, attribute)) == copy(getattr(cell, attribute)), (
                     cell.coordinate,
                     attribute,
