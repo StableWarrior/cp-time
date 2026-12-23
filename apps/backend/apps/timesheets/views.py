@@ -24,8 +24,8 @@ from .serializers import (
     ApproverOptionSerializer,
     AssignAndSubmitSerializer,
     AssignApproverSerializer,
-    BulkApproverAssignSerializer,
     BulkApprovalSerializer,
+    BulkApproverAssignSerializer,
     DecisionSerializer,
     PeriodCreateSerializer,
     PeriodReadinessSerializer,
@@ -108,11 +108,11 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="by-department")
     def by_department(self, request):
+        from datetime import datetime
+
         from django.db.models import Q
-        from apps.employees.models import EmployeeAssignmentHistory
         from django.shortcuts import get_object_or_404
         from rest_framework.exceptions import ValidationError
-        from datetime import datetime
 
         month_str = request.query_params.get("month")
         if not month_str:
@@ -120,25 +120,25 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
         try:
             month_date = datetime.fromisoformat(month_str).replace(day=1)
         except ValueError:
-            raise ValidationError("Неверный формат месяца")
+            raise ValidationError("Неверный формат месяца") from None
 
-        period = get_object_or_404(
-            ReportingPeriod.objects.all(), month=month_date
+        period = get_object_or_404(ReportingPeriod.objects.all(), month=month_date)
+
+        timesheets = (
+            Timesheet.objects.filter(period=period)
+            .select_related(
+                "employee__person",
+            )
+            .prefetch_related("employee__assignments__department")
         )
-
-        timesheets = Timesheet.objects.filter(
-            period=period
-        ).select_related(
-            "employee__person",
-        ).prefetch_related("employee__assignments__department")
 
         dept_map = {}
         for ts in timesheets:
-            assignments = ts.employee.assignments.filter(
-                valid_from__lte=period.end_date
-            ).filter(
-                Q(valid_to__isnull=True) | Q(valid_to__gt=period.month)
-            ).order_by("-valid_from")
+            assignments = (
+                ts.employee.assignments.filter(valid_from__lte=period.end_date)
+                .filter(Q(valid_to__isnull=True) | Q(valid_to__gt=period.month))
+                .order_by("-valid_from")
+            )
 
             dept_name = "Не назначен"
             dept_id = None
@@ -305,8 +305,9 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=["post"], url_path="bulk-set-approver")
     def bulk_set_approver(self, request):
         from django.db.models import Q
-        from apps.employees.models import EmployeeAssignmentHistory
         from django.shortcuts import get_object_or_404
+
+        from apps.employees.models import EmployeeAssignmentHistory
 
         serializer = BulkApproverAssignSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -320,11 +321,13 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
         reason = data["reason"]
         correlation_id = request.correlation_id
 
-        employee_ids = EmployeeAssignmentHistory.objects.filter(
-            department_id=dept_id,
-            valid_from__lte=period.end_date,
-        ).filter(Q(valid_to__isnull=True) | Q(valid_to__gt=period.month)).values_list(
-            "employee_id", flat=True
+        employee_ids = (
+            EmployeeAssignmentHistory.objects.filter(
+                department_id=dept_id,
+                valid_from__lte=period.end_date,
+            )
+            .filter(Q(valid_to__isnull=True) | Q(valid_to__gt=period.month))
+            .values_list("employee_id", flat=True)
         )
 
         sheets = Timesheet.objects.filter(
@@ -357,8 +360,9 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=["post"], url_path="bulk-assign-and-submit")
     def bulk_assign_and_submit(self, request):
         from django.db.models import Q
-        from apps.employees.models import EmployeeAssignmentHistory
         from django.shortcuts import get_object_or_404
+
+        from apps.employees.models import EmployeeAssignmentHistory
 
         serializer = BulkApproverAssignSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -372,11 +376,13 @@ class TimesheetViewSet(viewsets.ReadOnlyModelViewSet):
         reason = data["reason"]
         correlation_id = request.correlation_id
 
-        employee_ids = EmployeeAssignmentHistory.objects.filter(
-            department_id=dept_id,
-            valid_from__lte=period.end_date,
-        ).filter(Q(valid_to__isnull=True) | Q(valid_to__gt=period.month)).values_list(
-            "employee_id", flat=True
+        employee_ids = (
+            EmployeeAssignmentHistory.objects.filter(
+                department_id=dept_id,
+                valid_from__lte=period.end_date,
+            )
+            .filter(Q(valid_to__isnull=True) | Q(valid_to__gt=period.month))
+            .values_list("employee_id", flat=True)
         )
 
         sheets = Timesheet.objects.filter(

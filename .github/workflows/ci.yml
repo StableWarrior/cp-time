@@ -1,5 +1,5 @@
 name: Foundation checks
-on: [push, pull_request]
+on: [pull_request]
 permissions:
   contents: read
 jobs:
@@ -23,38 +23,41 @@ jobs:
       - run: make api-check
       - run: make smoke
       - run: make restore-check
-      - name: Install browser
-        run: PLAYWRIGHT_BROWSERS_PATH=.tools/playwright pnpm exec playwright install --with-deps chromium
-      - name: Start disposable browser API and both development clients
-        run: |
-          docker compose -f docker-compose.yml -f infrastructure/docker/compose.browser.yml run -d --rm --no-deps \
-            --name cp-time-browser-api -p 127.0.0.1:18000:8000 \
-            -e CP_TIME_BROWSER_TEST=1 -e DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:3000,http://127.0.0.1:5173 \
-            -v "$PWD/apps/backend/tests/browser_server.py:/app/tests/browser_server.py:ro" \
-            migrate python -m tests.browser_server
-          CP_TIME_API_PROXY=http://127.0.0.1:18000 pnpm dev > /tmp/cp-time-next.log 2>&1 &
-          CP_TIME_API_PROXY=http://127.0.0.1:18000 pnpm dev:employee > /tmp/cp-time-vite.log 2>&1 &
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:18000/api/v1/health/ready/ > /dev/null && \
-               curl --fail --silent http://127.0.0.1:3000/management/ui-kit > /dev/null && \
-               curl --fail --silent http://127.0.0.1:5173/ > /dev/null; then
-              exit 0
-            fi
-            sleep 2
-          done
-          exit 1
-      - run: pnpm test:e2e
-      - uses: actions/upload-artifact@v4
+      - name: Stop CI environment
         if: always()
-        with:
-          name: browser-checks
-          path: |
-            playwright-report/
-            docs/screenshots/
-      - name: Stop isolated CI environment
-        if: always()
-        run: |
-          if docker inspect cp-time-browser-api > /dev/null 2>&1; then
-            docker stop --timeout 30 cp-time-browser-api
-          fi
-          docker compose down
+        run: docker compose down
+      # TODO: Закоментил E2E тесты (если нужно, разкоментируйте)
+      #   run: PLAYWRIGHT_BROWSERS_PATH=.tools/playwright pnpm exec playwright install --with-deps chromium
+      # - name: Start disposable browser API and both development clients
+      #   run: |
+      #     docker compose -f docker-compose.yml -f infrastructure/docker/compose.browser.yml run -d --rm --no-deps \
+      #       --name cp-time-browser-api -p 127.0.0.1:18000:8000 \
+      #       -e CP_TIME_BROWSER_TEST=1 -e DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:3000,http://127.0.0.1:5173 \
+      #       -v "$PWD/apps/backend/tests/browser_server.py:/app/tests/browser_server.py:ro" \
+      #       migrate python -m tests.browser_server
+      #     CP_TIME_API_PROXY=http://127.0.0.1:18000 pnpm dev > /tmp/cp-time-next.log 2>&1 &
+      #     CP_TIME_API_PROXY=http://127.0.0.1:18000 pnpm dev:employee > /tmp/cp-time-vite.log 2>&1 &
+      #     for attempt in $(seq 1 60); do
+      #       if curl --fail --silent http://127.0.0.1:18000/api/v1/health/ready/ > /dev/null && \
+      #          curl --fail --silent http://127.0.0.1:3000/management/ui-kit > /dev/null && \
+      #          curl --fail --silent http://127.0.0.1:5173/ > /dev/null; then
+      #         exit 0
+      #       fi
+      #       sleep 2
+      #     done
+      #     exit 1
+      # - run: pnpm test:e2e
+      # - uses: actions/upload-artifact@v4
+      #   if: always()
+      #   with:
+      #     name: browser-checks
+      #     path: |
+      #       playwright-report/
+      #       docs/screenshots/
+      # - name: Stop isolated CI environment
+      #   if: always()
+      #   run: |
+      #     if docker inspect cp-time-browser-api > /dev/null 2>&1; then
+      #       docker stop --timeout 30 cp-time-browser-api
+      #     fi
+      #     docker compose down

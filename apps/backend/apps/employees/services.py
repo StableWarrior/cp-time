@@ -150,7 +150,7 @@ def create_employee(*, actor, values, reason, correlation_id=None):
     user_id = data.pop("user_id", None)
     employee = Employee(person=person, **data)
     # Временно закоментировал - чтобы можно было создать сотрудника задним числом
-    #protect_closed_employment(employee.start_date, employee.end_date)
+    # protect_closed_employment(employee.start_date, employee.end_date)
     link_user(employee, user_id)
     employee.full_clean()
     employee.save()
