@@ -1,7 +1,7 @@
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Q
 from rest_framework.exceptions import ValidationError
 
 from apps.departments.models import Department, ManagerScope

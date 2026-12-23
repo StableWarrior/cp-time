@@ -295,7 +295,11 @@ class ReportWorkbook:
                         for col, value in zip(["D", "E", "F"], values, strict=True):
                             self.cell(row, col, value or None)
                         for day in range(1, 32):
-                            cell = item["cells"][day - 1] if item and day <= len(data["days"]) else None
+                            cell = (
+                                item["cells"][day - 1]
+                                if item and day <= len(data["days"])
+                                else None
+                            )
                             info = data["days"][day - 1] if day <= len(data["days"]) else None
                             self.cell(
                                 row,
@@ -306,7 +310,9 @@ class ReportWorkbook:
                                 ),
                             )
                         actual = item["total"]["minutes"] if item else 0
-                        self.cell(row, "AL", Decimal(actual) / 60, formula=f"SUM(G{cursor}:AK{cursor})")
+                        self.cell(
+                            row, "AL", Decimal(actual) / 60, formula=f"SUM(G{cursor}:AK{cursor})"
+                        )
                         self.cell(
                             row,
                             "A",
@@ -461,7 +467,7 @@ class ReportWorkbook:
                 merges.append(ref)
             elif first >= 31:
                 shift = start - 31
-                merges.append(re.sub(r"\d+", lambda m: str(int(m[0]) + shift), ref))
+                merges.append(re.sub(r"\d+", lambda m, shift=shift: str(int(m[0]) + shift), ref))
         self.set_sheet(2, rows, merges, int(rows[-1].get("r")))
 
     def metadata(self, values):
