@@ -1,17 +1,21 @@
 'use client';
 import { useState } from 'react';
-import { Button, DataTable, StatusBadge, type ColumnDef } from '@cp-time/ui';
+import { Button, Checkbox, DataTable, StatusBadge, type ColumnDef } from '@cp-time/ui';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { dateLabel } from '@cp-time/shared/dates';
 import type { MonthlyReport, ReportGroup, ReportRow, CellSelection } from './types';
 type MatrixRow = { id: string; group: ReportGroup; detail: ReportRow | null };
 const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+export const APPROVABLE = ['DRAFT', 'RETURNED'];
+export type ApprovalSelection = { picked: ReportGroup[]; onChange: (next: ReportGroup[]) => void };
 export function ReportMatrix({
   data,
   onCell,
+  approval,
 }: {
   data: MonthlyReport;
   onCell: (value: CellSelection) => void;
+  approval?: ApprovalSelection | undefined;
 }) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const rows: MatrixRow[] = data.groups.flatMap((group) => [
@@ -20,42 +24,81 @@ export function ReportMatrix({
       ? group.rows.map((detail) => ({ id: detail.id, group, detail }))
       : []),
   ]);
+  // У сотрудника может быть несколько строк (назначений), но табель один: берём первую.
+  const approvable = data.groups.filter(
+    (group, index, all) =>
+      APPROVABLE.includes(group.status) &&
+      all.findIndex((other) => other.timesheet_id === group.timesheet_id) === index,
+  );
+  const isPicked = (group: ReportGroup) =>
+    !!approval?.picked.some((item) => item.timesheet_id === group.timesheet_id);
+  const allPicked = approvable.length > 0 && approvable.every(isPicked);
+  const toggle = (group: ReportGroup, value: boolean) =>
+    approval?.onChange(
+      value
+        ? [...approval.picked.filter((item) => item.timesheet_id !== group.timesheet_id), group]
+        : approval.picked.filter((item) => item.timesheet_id !== group.timesheet_id),
+    );
   const columns: ColumnDef<MatrixRow>[] = [
     {
       id: 'person',
-      header: 'Сотрудник',
+      header: () => (
+        <div className="report-person-header">
+          {approval && (
+            <Checkbox
+              aria-label="Выбрать все табели на странице, доступные для согласования"
+              disabled={!approvable.length}
+              checked={allPicked ? true : approval.picked.length ? 'indeterminate' : false}
+              onCheckedChange={(value) => approval.onChange(value === true ? approvable : [])}
+            />
+          )}
+          <span>Сотрудник</span>
+        </div>
+      ),
       cell: ({ row }) =>
         row.original.detail ? (
           <span className="report-detail-indent">{row.original.group.personnel_number}</span>
         ) : (
-          <div className="report-person">
-            <Button
-              id={`report-toggle-${row.original.id}`}
-              variant="ghost"
-              aria-label={`${expanded.has(row.original.id) ? 'Свернуть' : 'Развернуть'} строки ${row.original.group.personnel_number}`}
-              aria-expanded={expanded.has(row.original.id)}
-              disabled={row.original.group.rows.length === 0}
-              onClick={() => {
-                const triggerId = `report-toggle-${row.original.id}`;
-                setExpanded((previous) => {
-                  const next = new Set(previous);
-                  if (next.has(row.original.id)) next.delete(row.original.id);
-                  else next.add(row.original.id);
-                  return next;
-                });
-                requestAnimationFrame(() => document.getElementById(triggerId)?.focus());
-              }}
-            >
-              {expanded.has(row.original.id) ? (
-                <ChevronDown size={16} />
-              ) : (
-                <ChevronRight size={16} />
-              )}
-              <span>
-                {row.original.group.employee_name}
-                <small>№ {row.original.group.personnel_number}</small>
-              </span>
-            </Button>
+          <div className={approval ? 'report-person has-check' : 'report-person'}>
+            <div className="report-person-main">
+              {approval &&
+                (approvable.some((item) => item.id === row.original.group.id) ? (
+                  <Checkbox
+                    aria-label={`Выбрать табель ${row.original.group.personnel_number} для согласования`}
+                    checked={isPicked(row.original.group)}
+                    onCheckedChange={(value) => toggle(row.original.group, value === true)}
+                  />
+                ) : (
+                  <span className="report-person-check-spacer" aria-hidden="true" />
+                ))}
+              <Button
+                id={`report-toggle-${row.original.id}`}
+                variant="ghost"
+                aria-label={`${expanded.has(row.original.id) ? 'Свернуть' : 'Развернуть'} строки ${row.original.group.personnel_number}`}
+                aria-expanded={expanded.has(row.original.id)}
+                disabled={row.original.group.rows.length === 0}
+                onClick={() => {
+                  const triggerId = `report-toggle-${row.original.id}`;
+                  setExpanded((previous) => {
+                    const next = new Set(previous);
+                    if (next.has(row.original.id)) next.delete(row.original.id);
+                    else next.add(row.original.id);
+                    return next;
+                  });
+                  requestAnimationFrame(() => document.getElementById(triggerId)?.focus());
+                }}
+              >
+                {expanded.has(row.original.id) ? (
+                  <ChevronDown size={16} />
+                ) : (
+                  <ChevronRight size={16} />
+                )}
+                <span>
+                  {row.original.group.employee_name}
+                  <small>№ {row.original.group.personnel_number}</small>
+                </span>
+              </Button>
+            </div>
             <StatusBadge status={row.original.group.status} />
           </div>
         ),
