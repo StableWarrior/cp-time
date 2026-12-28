@@ -109,6 +109,24 @@ class ChangePasswordSerializer(RevisionSerializer):
     password = serializers.CharField(max_length=1024, trim_whitespace=False, write_only=True)
 
 
+class ChangeProfileSerializer(RevisionSerializer):
+    username = serializers.CharField(
+        max_length=150, validators=[UnicodeUsernameValidator()], required=False
+    )
+    email = serializers.EmailField(required=False)
+    password = serializers.CharField(
+        max_length=1024, trim_whitespace=False, write_only=True, required=False
+    )
+
+    def validate_username(self, value):
+        return User.normalize_username(value)
+
+    def validate(self, attrs):
+        if not {"username", "email", "password"} & set(attrs):
+            raise serializers.ValidationError("Укажите, что изменить: логин, email или пароль.")
+        return attrs
+
+
 class ScopeInputSerializer(StrictSerializer):
     department_id = serializers.PrimaryKeyRelatedField(
         queryset=Department.objects.filter(is_active=True)
