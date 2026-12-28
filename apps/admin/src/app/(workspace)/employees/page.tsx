@@ -12,11 +12,18 @@ import {
   Input,
   Pagination,
   Select,
+  toast,
   type ColumnDef,
 } from '@cp-time/ui';
 import { Search } from 'lucide-react';
 import { FormDialog, type FormSpec } from '../../../features/management/form-dialog';
-import { onboardForm, linkAccountForm, dismissForm } from '../../../features/management/employee-forms';
+import {
+  onboardForm,
+  linkAccountForm,
+  dismissForm,
+  editEmployeeForm,
+  loadPerson,
+} from '../../../features/management/employee-forms';
 import { useUser } from '../../../components/providers';
 import { QueryError } from '../../../components/api-error';
 import { useDebounce } from '../../../lib/queries';
@@ -193,6 +200,23 @@ export default function EmployeesPage() {
                 <p>
                   {selected.user_id ? 'Учётная запись привязана.' : 'Учётная запись не привязана.'}
                 </p>
+                {selected.is_active && (
+                  <Button
+                    variant="secondary"
+                    onClick={async () => {
+                      try {
+                        const person = await loadPerson(selected.person_id);
+                        setForm(editEmployeeForm(selected, person));
+                      } catch (cause) {
+                        toast.error(
+                          cause instanceof Error ? cause.message : 'Не удалось открыть форму.',
+                        );
+                      }
+                    }}
+                  >
+                    Изменить
+                  </Button>
+                )}
                 <Button variant="secondary" onClick={() => setForm(linkAccountForm(selected))}>
                   Привязать учётку
                 </Button>
