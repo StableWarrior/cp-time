@@ -5,6 +5,8 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
+CALENDAR_FILE = Path(os.environ.get("CALENDAR_FILE", BASE_DIR / "data" / "calendar" / "ru.json"))
+
 
 def required_env(name):
     value = os.environ.get(name, "").strip()
