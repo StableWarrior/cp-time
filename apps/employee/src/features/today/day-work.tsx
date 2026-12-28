@@ -83,7 +83,7 @@ export function DayWork({ date }: { date: string }) {
           {day.data.provisional && (
             <p className="calculation-note">Предварительный расчёт: правила ещё не утверждены.</p>
           )}
-          {day.data.warnings.map((warning) => (
+          {/* {day.data.warnings.map((warning) => (
             <p
               key={
                 {
@@ -100,7 +100,7 @@ export function DayWork({ date }: { date: string }) {
                 above_norm: 'Записано больше нормы по графику.',
               }[warning] ?? warning}
             </p>
-          ))}
+          ))} */}
         </section>
       )}
       {!access.allowed && (
@@ -158,7 +158,7 @@ export function DayWork({ date }: { date: string }) {
                     {label(entry.labels, 'rate_type_name', 'Тариф не указан')}
                   </p>
                   {entry.comment && <p className="entry-comment">{entry.comment}</p>}
-                  {access.allowed && (
+                  {/* {access.allowed && (
                     <div className="entry-actions">
                       <Button
                         variant="ghost"
@@ -182,7 +182,7 @@ export function DayWork({ date }: { date: string }) {
                         </Button>
                       )}
                     </div>
-                  )}
+                  )} */}
                 </article>
               ))}
             </div>
