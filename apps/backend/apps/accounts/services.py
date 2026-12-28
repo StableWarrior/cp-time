@@ -175,6 +175,55 @@ def change_account(
 
 
 @transaction.atomic
+def change_profile(
+    *,
+    actor,
+    account_id,
+    expected_revision,
+    reason,
+    username=None,
+    email=None,
+    password=None,
+    correlation_id=None,
+):
+    """Логин, email и пароль меняются одной операцией: все изменения или ни одного."""
+    user = locked_account(actor, account_id, expected_revision)
+    before = snapshot(user)
+    fields = []
+    if username is not None and username != user.username:
+        if User.objects.filter(username=username).exclude(pk=user.pk).exists():
+            raise ValidationError({"username": ["Этот логин уже используется."]})
+        user.username = username
+        fields.append("username")
+    if email is not None and email != user.email:
+        user.email = email
+        fields.append("email")
+    if fields:
+        user.full_clean(exclude=["password"])
+    if password is not None:
+        validate_password(password, user)
+        user.set_password(password)
+        fields.append("password")
+    if not fields:
+        raise ValidationError("Ничего не изменено.")
+    user.save(update_fields=[*fields, "updated_at"])
+    user.refresh_from_db()
+    after = snapshot(user)
+    if password is not None:
+        after["password_changed"] = True
+    record(
+        actor=actor,
+        action="account.profile_changed",
+        object_id=user.pk,
+        before=before,
+        after=after,
+        reason=reason,
+        correlation_id=correlation_id,
+    )
+    return user
+
+
+@transaction.atomic
 def change_scopes(*, actor, account_id, expected_revision, reason, scopes, correlation_id=None):
     user = locked_account(actor, account_id, expected_revision)
     for scope in scopes:

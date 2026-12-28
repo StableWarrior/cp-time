@@ -14,12 +14,13 @@ import {
   Skeleton,
   Badge,
 } from '@cp-time/ui';
-import { List, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
+import { CheckCheck, List, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useUser } from '../../components/providers';
 import { QueryError } from '../../components/api-error';
 import { currentMonth, monthLabel, useDebounce } from '../../lib/queries';
 import { DirectoryFilter, type FilterOption } from './directory-filter';
-import { ReportMatrix } from './matrix';
+import { FormDialog, reasonField, type FormSpec } from '../management/form-dialog';
+import { APPROVABLE, ReportMatrix } from './matrix';
 import { ReportDayDrawer } from './day-drawer';
 import { ExportButton } from './export-button';
 import type { CellSelection, MonthlyReport, ReportGroup } from './types';
@@ -56,6 +57,9 @@ function MonthlyReportContent() {
   const [filters, setFilters] = useState<Record<FilterName, FilterOption | null>>(initialFilters);
   const [more, setMore] = useState(false);
   const [selection, setSelection] = useState<CellSelection | null>(null);
+  const [checked, setChecked] = useState<ReportGroup[]>([]);
+  const [form, setForm] = useState<FormSpec | null>(null);
+  const canApprove = user.roles.some((role) => role === 'ADMIN' || role === 'MANAGER');
   const filterParams = Object.fromEntries(
     Object.entries(filters)
       .filter(([, value]) => value !== null)
@@ -81,6 +85,17 @@ function MonthlyReportContent() {
       return data;
     },
   });
+  // В выбор попадают только табели текущей страницы с актуальной версией.
+  const picked = canApprove
+    ? checked.filter((item) =>
+        query.data?.groups.some(
+          (group) =>
+            group.timesheet_id === item.timesheet_id &&
+            group.revision === item.revision &&
+            APPROVABLE.includes(group.status),
+        ),
+      )
+    : [];
   const choose = (key: FilterName) => (value: FilterOption | null) => {
     setFilters((previous) => ({ ...previous, [key]: value }));
     setPage(1);
@@ -285,6 +300,7 @@ function MonthlyReportContent() {
             key={`${query.data.input_hash}:${page}`}
             data={query.data}
             onCell={setSelection}
+            approval={canApprove ? { picked, onChange: setChecked } : undefined}
           />
           <div className="report-page-total">
             <span>Итого на странице</span>
@@ -307,6 +323,47 @@ function MonthlyReportContent() {
             .
           </p>
         </section>
+      )}
+      {picked.length > 0 && (
+        <div className="approval-selection" role="region" aria-label="Выбранные табели">
+          <div>
+            <Badge tone="info">Выбрано: {picked.length}</Badge>
+          </div>
+          <div>
+            <Button variant="ghost" onClick={() => setChecked([])}>
+              <X size={16} />
+              Снять выбор
+            </Button>
+            <Button
+              disabled={query.isFetching || !!form}
+              onClick={() =>
+                setForm({
+                  title: 'Согласовать выбранные табели',
+                  description: `Выбрано табелей: ${picked.length}. После согласования записи нельзя править. Если хотя бы один табель согласовать нельзя (например, он пустой), не согласуется ни один.`,
+                  fields: [reasonField],
+                  submitLabel: 'Согласовать выбранные',
+                  submit: async (v) => {
+                    await api.POST('/api/v1/timesheets/bulk-approve-direct/', {
+                      body: {
+                        items: picked.map((item) => ({
+                          id: item.timesheet_id,
+                          expected_revision: item.revision,
+                        })),
+                        reason: v.reason || 'Согласовано из месячного отчёта',
+                      },
+                    });
+                  },
+                })
+              }
+            >
+              <CheckCheck size={18} />
+              Согласовать выбранные
+            </Button>
+          </div>
+        </div>
+      )}
+      {form && (
+        <FormDialog spec={form} onClose={() => setForm(null)} onSuccess={() => setChecked([])} />
       )}
       {selection && (
         <ReportDayDrawer

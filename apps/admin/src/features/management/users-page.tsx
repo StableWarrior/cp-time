@@ -142,11 +142,11 @@ export function UsersPage() {
     },
   ];
   const account = access.data?.user;
-  const mutate = (kind: 'roles' | 'password' | 'active' | 'scopes' | 'reopen') => {
+  const mutate = (kind: 'roles' | 'profile' | 'active' | 'scopes' | 'reopen') => {
     if (!account) return;
     const titles = {
       roles: 'Изменить роли',
-      password: 'Установить новый пароль',
+      profile: 'Изменить учётную запись',
       active: account.is_active ? 'Заблокировать учётку' : 'Разблокировать учётку',
       scopes: 'Область руководителя',
       reopen: 'Право повторного открытия месяца',
@@ -154,8 +154,17 @@ export function UsersPage() {
     const fields: FormField[] =
       kind === 'roles'
         ? roleFields
-        : kind === 'password'
-          ? [{ name: 'password', label: 'Новый пароль', type: 'password', required: true }]
+        : kind === 'profile'
+          ? [
+              { name: 'username', label: 'Логин', required: true, maxLength: 150 },
+              { name: 'email', label: 'Email', type: 'email', required: true },
+              {
+                name: 'password',
+                label: 'Новый пароль',
+                type: 'password',
+                hint: 'Оставьте пустым, чтобы не менять пароль.',
+              },
+            ]
           : kind === 'scopes'
             ? [{ name: 'scopes', label: 'Подразделения', type: 'scopes' }]
             : kind === 'reopen'
@@ -169,9 +178,14 @@ export function UsersPage() {
               : [];
     setForm({
       title: titles[kind],
-      description: `Учётная запись: ${account.username}. Изменение доступа завершает действующие сеансы этого пользователя.`,
+      description:
+        kind === 'profile'
+          ? `Учётная запись: ${account.username}. Смена пароля завершает действующие сеансы этого пользователя.`
+          : `Учётная запись: ${account.username}. Изменение доступа завершает действующие сеансы этого пользователя.`,
       fields: [...fields, reasonField],
       initial: {
+        username: account.username,
+        email: account.email,
         ...Object.fromEntries(account.roles.map((r) => [`role_${r}`, 'true'])),
         scopes: JSON.stringify(access.data!.scopes),
         allowed: String(account.can_reopen_period),
@@ -184,11 +198,18 @@ export function UsersPage() {
             params,
             body: { ...base, roles: chosenRoles(v) },
           });
-        else if (kind === 'password')
-          await api.POST('/api/v1/users/{id}/set-password/', {
+        else if (kind === 'profile') {
+          const changes = {
+            ...(v.username !== account.username ? { username: v.username! } : {}),
+            ...(v.email !== account.email ? { email: v.email! } : {}),
+            ...(v.password ? { password: v.password } : {}),
+          };
+          if (!Object.keys(changes).length) throw new Error('Ничего не изменено.');
+          await api.POST('/api/v1/users/{id}/set-profile/', {
             params,
-            body: { ...base, password: v.password! },
+            body: { ...base, ...changes },
           });
+        }
         else if (kind === 'active')
           await api.POST('/api/v1/users/{id}/set-active/', {
             params,
@@ -289,9 +310,9 @@ export function UsersPage() {
                 <Button
                   variant="secondary"
                   disabled={access.isFetching}
-                  onClick={() => mutate('password')}
+                  onClick={() => mutate('profile')}
                 >
-                  Сменить пароль
+                  Изменить
                 </Button>
                 <Button
                   variant={account.is_active ? 'danger' : 'secondary'}

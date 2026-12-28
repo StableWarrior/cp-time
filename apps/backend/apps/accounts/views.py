@@ -17,6 +17,7 @@ from .serializers import (
     AccountAccessSerializer,
     ChangeActiveSerializer,
     ChangePasswordSerializer,
+    ChangeProfileSerializer,
     ChangeReopenPermissionSerializer,
     ChangeRolesSerializer,
     ChangeScopesSerializer,
@@ -135,6 +136,19 @@ class UserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
     @action(detail=True, methods=["post"], url_path="set-password")
     def set_password(self, request, pk=None):
         return self.mutate(request, ChangePasswordSerializer, "password", "password")
+
+    @extend_schema(request=ChangeProfileSerializer, responses=MUTATION_RESPONSES)
+    @action(detail=True, methods=["post"], url_path="set-profile")
+    def set_profile(self, request, pk=None):
+        serializer = ChangeProfileSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = services.change_profile(
+            actor=request.user,
+            account_id=pk,
+            correlation_id=request.correlation_id,
+            **serializer.validated_data,
+        )
+        return Response(UserSerializer(user).data)
 
     @extend_schema(request=ChangeReopenPermissionSerializer, responses=MUTATION_RESPONSES)
     @action(detail=True, methods=["post"], url_path="set-period-reopen")
