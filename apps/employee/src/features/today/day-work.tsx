@@ -14,7 +14,9 @@ import {
   StatusBadge,
   toast,
 } from '@cp-time/ui';
-import { Clock3, Copy, Pencil, Plus, Trash2, LockKeyhole } from 'lucide-react';
+import { Clock3, Copy, Plus, LockKeyhole } from 'lucide-react';
+// TODO: раскоментировать если нужно редактирование записи времени
+// import { Clock3, Copy, Pencil, Plus, Trash2, LockKeyhole } from 'lucide-react';
 import { Loading, Pagination, QueryError } from '../../components/common';
 import {
   decimal,
