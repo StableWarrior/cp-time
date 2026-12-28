@@ -32,4 +32,5 @@ outputs/
 !docs/examples/*.xlsx
 !apps/backend/apps/reports/templates/official.xlsx
 !apps/backend/apps/reports/templates/one_c.xlsx
+data/calendar
 
