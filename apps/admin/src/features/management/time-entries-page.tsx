@@ -14,7 +14,7 @@ import {
 import { Trash2 } from 'lucide-react';
 import { FormDialog, reasonField, type FormSpec } from './form-dialog';
 import { type LookupKind } from './lookup';
-import { isWeekend } from '@cp-time/shared/dates';
+import { isDayOff, useCalendar } from '@cp-time/shared/calendar';
 import { useUser } from '../../components/providers';
 import { QueryError } from '../../components/api-error';
 import type { PaginatedResults, EmployeeOption } from '../../types';
@@ -159,6 +159,8 @@ export default function TimeEntriesPage() {
     setPage(1);
   };
 
+  const calendar = useCalendar();
+
   const createForm = (): FormSpec => ({
     title: 'Новая запись времени',
     description: 'Запись будет привязана к отчётному периоду и учтена при расчёте.',
@@ -185,7 +187,7 @@ export default function TimeEntriesPage() {
         type: 'lookup',
         lookup: 'rate-types' as LookupKind,
         required: true,
-        hideCodes: (v) => (isWeekend(v.work_date || '') ? [] : [WEEKEND_RATE_CODE]),
+        hideCodes: (v) => (isDayOff(calendar.data, v.work_date || '') ? [] : [WEEKEND_RATE_CODE]),
       },
       {
         name: 'service_id',
@@ -259,7 +261,7 @@ export default function TimeEntriesPage() {
         type: 'lookup',
         lookup: 'rate-types' as LookupKind,
         required: true,
-        hideCodes: (v) => (isWeekend(v.work_date || '') ? [] : [WEEKEND_RATE_CODE]),
+        hideCodes: (v) => (isDayOff(calendar.data, v.work_date || '') ? [] : [WEEKEND_RATE_CODE]),
       },
       {
         name: 'service_id',
