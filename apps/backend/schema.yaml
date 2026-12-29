@@ -6908,10 +6908,11 @@ components:
     Calendar:
       type: object
       properties:
-        year:
-          type: integer
-          nullable: true
-          description: Год календаря; пусто, если файла нет.
+        years:
+          type: array
+          items:
+            type: integer
+          description: Годы, для которых есть файлы.
         days_off:
           type: array
           items:
@@ -6927,7 +6928,7 @@ components:
       required:
       - days_off
       - working_days
-      - year
+      - years
     ChangeActive:
       type: object
       description: Reject unknown input instead of silently accepting privilege/ownership

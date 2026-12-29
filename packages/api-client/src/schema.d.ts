@@ -1766,8 +1766,8 @@ export interface components {
          */
         CalculationRuleStatusEnum: "DRAFT" | "APPROVED" | "RETIRED";
         Calendar: {
-            /** @description Год календаря; пусто, если файла нет. */
-            year: number | null;
+            /** @description Годы, для которых есть файлы. */
+            years: number[];
             /** @description Нерабочие дни. */
             days_off: string[];
             /** @description Рабочие дни на месте выходных (переносы). */
