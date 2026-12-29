@@ -1,54 +1,53 @@
-"""Производственный календарь из файла data/calendar/ru.json (формат xmlcalendar.ru)."""
+"""
+Распарсивает производственный календарь из файла ru.json
+"""
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from django.conf import settings
 
-EMPTY = {"year": None, "days_off": [], "working_days": []}
 _cache = {}
+
+
+def empty():
+    return {"year": None, "days_off": [], "working_days": []}
 
 
 def parse_calendar(data):
     try:
         year = int(data["year"])
-        months = data["months"]
+        days = str(data["days"])
+        start = date(year, 1, 1)
+        length = (date(year + 1, 1, 1) - start).days
     except (KeyError, TypeError, ValueError):
-        return dict(EMPTY, days_off=[], working_days=[])
+        return empty()
+    if len(days) != length:
+        return empty()
     days_off, working_days = [], []
-    for item in months if isinstance(months, list) else []:
-        try:
-            month = int(item["month"])
-            tokens = str(item.get("days", "")).split(",")
-        except (KeyError, TypeError, ValueError, AttributeError):
-            continue
-        for token in tokens:
-            token = token.strip()
-            marker = token[-1:] if token[-1:] in {"+", "*"} else ""
-            try:
-                value = date(year, month, int(token.rstrip("+*")))
-            except ValueError:
-                continue
-            if marker == "+":
-                working_days.append(value.isoformat())
-            elif not marker:
-                days_off.append(value.isoformat())
-    return {"year": year, "days_off": sorted(days_off), "working_days": sorted(working_days)}
+    for offset, code in enumerate(days):
+        value = start + timedelta(days=offset)
+        if code == "1":
+            days_off.append(value.isoformat())
+        elif code in {"0", "2", "4"} and value.weekday() >= 5:
+            working_days.append(value.isoformat())  # рабочий день на месте выходного
+    return {"year": year, "days_off": days_off, "working_days": working_days}
 
 
 def load_calendar(path=None):
+    """Календарь из файла. Нет файла или он повреждён: пустой результат (будут только выходные)."""
     path = Path(path or settings.CALENDAR_FILE)
     try:
         stamp = path.stat().st_mtime_ns
     except OSError:
-        return dict(EMPTY, days_off=[], working_days=[])
+        return empty()
     cached = _cache.get(path)
     if cached and cached[0] == stamp:
         return cached[1]
     try:
         result = parse_calendar(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError):
-        return dict(EMPTY, days_off=[], working_days=[])
+        return empty()
     _cache[path] = (stamp, result)
     return result
