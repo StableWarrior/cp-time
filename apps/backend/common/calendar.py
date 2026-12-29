@@ -3,11 +3,13 @@
 """
 
 import json
+import logging
 from datetime import date, timedelta
 from pathlib import Path
 
 from django.conf import settings
 
+logger = logging.getLogger(__name__)
 _cache = {}
 
 
@@ -43,7 +45,8 @@ def load_year(path):
         return cached[1]
     try:
         result = parse_year(json.loads(path.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
+    except (OSError, ValueError) as error:
+        logger.warning("Файл календаря %s не прочитан: %s", path, error)
         return None
     _cache[path] = (stamp, result)
     return result

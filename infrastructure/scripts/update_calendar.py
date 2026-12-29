@@ -69,6 +69,8 @@ def save(path, content):
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
             stream.write(content)
+        # mkstemp создаёт файл с правами 0600, чтобы docker контейнер прочитал его
+        os.chmod(temp, 0o644)
         os.replace(temp, path)
     except BaseException:
         os.unlink(temp)
