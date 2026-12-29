@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@cp-time/api-client';
 import { isWeekend } from './dates';
 
-export type DayCalendar = { year: number | null; days_off: string[]; working_days: string[] };
+export type DayCalendar = { years: number[]; days_off: string[]; working_days: string[] };
 
 /** Нерабочий ли день: праздники и переносы из файла календаря, иначе суббота и воскресенье. */
 export function isDayOff(calendar: DayCalendar | undefined, value: string) {

@@ -78,20 +78,21 @@ def save(path, content):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--year", type=int, default=default_year(date.today()))
-    parser.add_argument("--file", type=Path, default=ROOT / "data" / "calendar" / "ru.json")
+    parser.add_argument("--dir", type=Path, default=ROOT / "data" / "calendar")
     parser.add_argument("--url", default=URL, help="шаблон адреса с {year} и {month}")
     args = parser.parse_args()
 
     try:
         days = "".join(month_days(args.url, args.year, month) for month in range(1, 13))
     except NotPublished:
-        print(f"{args.year}: данных ещё нет, файл не тронут")
+        print(f"{args.year}: данных ещё нет, файл года не тронут")
         return 0
     except Exception as error:  # noqa: BLE001
         print(f"{args.year}: ОШИБКА: {error}", file=sys.stderr)
         return 1
-    save(args.file, json.dumps({"year": args.year, "days": days}, separators=(",", ":")))
-    print(f"{args.year}: {args.file} обновлён")
+    target = args.dir / f"ru_{args.year}.json"
+    save(target, json.dumps({"year": args.year, "days": days}, separators=(",", ":")))
+    print(f"{args.year}: {target} обновлён")
     return 0
 
 

@@ -9,9 +9,7 @@ from common.selectors import database_is_ready
 
 
 class CalendarSerializer(serializers.Serializer):
-    year = serializers.IntegerField(
-        allow_null=True, help_text="Год календаря; пусто, если файла нет."
-    )
+    years = serializers.ListField(child=serializers.IntegerField(), help_text="Годы, для которых есть файлы.")
     days_off = serializers.ListField(child=serializers.DateField(), help_text="Нерабочие дни.")
     working_days = serializers.ListField(
         child=serializers.DateField(), help_text="Рабочие дни на месте выходных (переносы)."
