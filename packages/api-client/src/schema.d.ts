@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["calendar_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/departments/": {
         parameters: {
             query?: never;
@@ -1749,6 +1765,14 @@ export interface components {
          * @enum {string}
          */
         CalculationRuleStatusEnum: "DRAFT" | "APPROVED" | "RETIRED";
+        Calendar: {
+            /** @description Годы, для которых есть файлы. */
+            years: number[];
+            /** @description Нерабочие дни. */
+            days_off: string[];
+            /** @description Рабочие дни на месте выходных (переносы). */
+            working_days: string[];
+        };
         /** @description Reject unknown input instead of silently accepting privilege/ownership fields. */
         ChangeActive: {
             expected_revision: number;
@@ -3525,6 +3549,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    calendar_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
                 };
             };
         };

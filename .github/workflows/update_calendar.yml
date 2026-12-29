@@ -1,0 +1,19 @@
+name: Update production calendar
+on:
+  schedule:
+    - cron: '0 6 1 * *'   # 1-го числа каждого месяца
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: self-hosted
+    timeout-minutes: 10
+    steps:
+      - name: Update calendar on server
+        env:
+          DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          python3 infrastructure/scripts/update_calendar.py

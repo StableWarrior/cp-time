@@ -12,7 +12,7 @@ from apps.employees.views import EmployeeViewSet
 from apps.reports.views import ExportXlsxView, MonthlyReportView, SummaryView
 from apps.time_entries.views import TimeEntryPolicyView, TimeEntryViewSet
 from apps.timesheets.views import PeriodViewSet, SnapshotViewSet, TimesheetViewSet
-from common.views import LivenessView, ReadinessView
+from common.views import CalendarView, LivenessView, ReadinessView
 
 router = SimpleRouter()
 router.register("users", UserViewSet, basename="user")
@@ -39,6 +39,7 @@ handler500 = "common.errors.server_error"
 
 urlpatterns = [
     path("api/v1/reports/export-xlsx/", ExportXlsxView.as_view()),
+    path("api/v1/calendar/", CalendarView.as_view()),
     path("api/v1/reports/monthly/", MonthlyReportView.as_view()),
     path("api/v1/reports/summary/", SummaryView.as_view()),
     path("api/v1/calculations/preview/", PreviewView.as_view()),

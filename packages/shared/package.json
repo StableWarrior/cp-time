@@ -6,6 +6,7 @@
     ".": "./src/index.ts",
     "./session": "./src/session.tsx",
     "./dates": "./src/dates.ts",
+    "./calendar": "./src/calendar.ts",
     "./format": "./src/format.ts"
   },
   "dependencies": {

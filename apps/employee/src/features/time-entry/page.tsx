@@ -6,7 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api, ApiError, idempotencyKey } from '@cp-time/api-client';
 import { useOnline, useUser } from '@cp-time/shared/session';
-import { businessDate, isISODate, isWeekend } from '@cp-time/shared/dates';
+import { isDayOff, useCalendar } from '@cp-time/shared/calendar';
+import { businessDate, isISODate } from '@cp-time/shared/dates';
 import { Button, DatePicker, Dialog, DurationInput, Field, Textarea, toast } from '@cp-time/ui';
 import { Save } from 'lucide-react';
 import { Back, Loading, PageHeading, QueryError } from '../../components/common';
@@ -120,6 +121,7 @@ function Editor({ initial, date }: { initial: Entry | null; date: string }) {
     queryFn: async ({ signal }) =>
       requireData((await api.GET('/api/v1/time-entry-settings/', { signal })).data),
   });
+  const calendar = useCalendar();
   const blocker = useBlocker(() => !allowLeave.current && (isDirty || unknown));
   useBeforeUnload(
     useCallback(
@@ -273,7 +275,7 @@ function Editor({ initial, date }: { initial: Entry | null; date: string }) {
                 value={field.value || null}
                 onChange={(value) => field.onChange(value ?? 0)}
                 disabled={frozen}
-                hideCodes={isWeekend(currentDate) ? NO_CODES : WEEKDAY_HIDDEN}
+                hideCodes={isDayOff(calendar.data, currentDate) ? NO_CODES : WEEKDAY_HIDDEN}
                 {...(errors.rate_type_id?.message ? { error: errors.rate_type_id.message } : {})}
               />
             )}

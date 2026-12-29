@@ -407,6 +407,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/v1/calendar/:
+    get:
+      operationId: calendar_retrieve
+      tags:
+      - calendar
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
+          description: ''
   /api/v1/departments/:
     get:
       operationId: departments_list
@@ -6891,6 +6905,30 @@ components:
         * `DRAFT` - Предварительная
         * `APPROVED` - Утверждена
         * `RETIRED` - Архивная
+    Calendar:
+      type: object
+      properties:
+        years:
+          type: array
+          items:
+            type: integer
+          description: Годы, для которых есть файлы.
+        days_off:
+          type: array
+          items:
+            type: string
+            format: date
+          description: Нерабочие дни.
+        working_days:
+          type: array
+          items:
+            type: string
+            format: date
+          description: Рабочие дни на месте выходных (переносы).
+      required:
+      - days_off
+      - working_days
+      - years
     ChangeActive:
       type: object
       description: Reject unknown input instead of silently accepting privilege/ownership
